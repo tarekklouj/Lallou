@@ -800,6 +800,10 @@ function playClips(files, fallbackText) {
 function say(t, remember = true) {
   if (remember) lastSay = t;
   if (muteSay) return;
+  /* Si la même phrase est déjà en train d’être dite, on ne la recommence pas */
+  const nowS = Date.now();
+  if (t === say.lastT && nowS - (say.lastAt || 0) < 4000 && (audioBusy || speakPending || (window.speechSynthesis && speechSynthesis.speaking))) return;
+  say.lastT = t; say.lastAt = nowS;
   if (!data.settings.voice) return;
   stopVoice();
   if (useClips()) {
@@ -996,9 +1000,12 @@ function win(msg, earn = 1) {
   const tk = state.token;
   afterSpeech(() => { p.innerHTML = ''; if (tk === state.token) nextRound(); }, 1500);
 }
+/* Après une erreur, la voix encourage une fois ; si l’enfant retouche vite, seul le petit son est joué */
+let errSayAt = 0;
+function errSay(t) { const n = Date.now(); if (n - errSayAt > 5000) { errSayAt = n; say(t, false); } }
 function lose(okL, gotL) {
   state.errors++; stat(curGame()).ko++; adaptAfterLose(okL, gotL);
-  sKo(); say(one('encore', ENCORE, 2), false); save();
+  sKo(); errSay(one('encore', ENCORE, 2)); save();
 }
 function endGame() {
   let extra = '';
@@ -1045,6 +1052,8 @@ function choices(items, four = false) {
     b.setAttribute('aria-label', it.aria || it.html);
     b.onclick = () => {
       if (state.busy || b.classList.contains('non')) return;
+      if (Date.now() - (choices.last || 0) < 350) return;
+      choices.last = Date.now();
       if (it.ok) { b.classList.add('oui'); win(it.msg); }
       else { b.classList.add('non'); lose(optLabel(items.find(x => x.ok)), optLabel(it)); }
     };
@@ -1634,7 +1643,7 @@ function typeWord(emoji, word, { hint = false, hidden = false, prompt, msg }) {
     } else {
       const el = kb.querySelector(`.key[data-k="${k}"]`); if (el) shake(el);
       state.errors++; stat(curGame()).ko++; adaptAfterLose(target[pos], k); sKo();
-      say(hidden && !hint ? 'Ce n’est pas cette lettre. Écoute bien et réessaie.' : `Non, cherche la lettre ${target[pos].toLowerCase()}.`, false);
+      errSay(hidden && !hint ? 'Ce n’est pas cette lettre. Écoute bien et réessaie.' : `Non, cherche la lettre ${target[pos].toLowerCase()}.`);
     }
   }
   kbHandler = press;

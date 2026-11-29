@@ -139,6 +139,37 @@ h3{font-size:1.2rem;margin:22px 0 10px;font-weight:600}
 .syl{font-family:"Fredoka","Nunito",sans-serif;text-transform:none;letter-spacing:.02em}
 .letter.syl{font-size:5rem}
 
+/* Nouveaux jeux */
+.opt.txt{font-size:1.2rem;height:auto;min-height:64px;min-width:118px;padding:10px 14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.opt.txt .mo{font-size:2rem}
+.opt.txt small{font-size:.95rem}
+.opt.clk{height:auto;padding:8px}
+.opt.clk svg{width:92px;height:92px}
+.stage .clock{width:180px;height:180px}
+.dayc{font-size:2.2rem;font-weight:700;background:var(--card);border-radius:18px;padding:10px 22px;color:var(--pinkT)}
+.scene{display:grid;grid-template-columns:repeat(3,72px);grid-template-rows:repeat(3,72px);gap:6px}
+.sc{border-radius:16px;background:transparent;font-size:2.6rem;display:grid;place-items:center;border:0;padding:0}
+.sc.tap{border:3px dashed var(--violetD);background:var(--card);cursor:pointer}
+.sc.ok{background:var(--green)}
+.coin{width:56px;height:56px}
+.tens{display:flex;gap:2px;padding:4px 8px;background:var(--card);border-radius:12px;font-size:1.6rem;margin:3px}
+.price{font-size:1.6rem;font-weight:700;background:var(--gold);border-radius:12px;padding:6px 14px;margin-left:10px}
+.opt.coinb{min-width:0;width:66px;height:66px;padding:0;border-radius:50%}
+.opt.coinb svg{width:56px;height:56px}
+.paid{flex-basis:100%;text-align:center;font-size:1.2rem;font-weight:600;min-height:1.4em}
+.maze{width:min(320px,86vw);aspect-ratio:1;display:grid;background:var(--card);border:4px solid var(--ink);border-radius:8px;touch-action:none}
+.mc{border-style:solid;border-color:var(--ink);display:grid;place-items:center;font-size:clamp(1.1rem,6vw,1.9rem);aspect-ratio:1;line-height:1}
+.mc.trail{background:var(--soft)}
+.pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center}
+.pad button{width:64px;height:64px;border-radius:18px;background:var(--card);box-shadow:0 4px 0 var(--shadow);font-size:1.8rem}
+.garden{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;background:#EADFCF;border-radius:22px;padding:12px}
+.plot{aspect-ratio:1;border-radius:14px;background:#DCC8AE;display:grid;place-items:center;font-size:2rem}
+.trophies{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
+.tro{background:var(--card);border-radius:18px;padding:10px 6px;text-align:center;box-shadow:0 4px 0 var(--shadow);font-size:.9rem;font-weight:600}
+.tro span{display:block;font-size:2rem}
+.tro.lock{opacity:.45}
+.newtro{margin-top:8px;font-weight:700}
+
 /* Frise ABC */
 .abcGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
 .abcKey{background:var(--card);border-radius:18px;box-shadow:0 4px 0 var(--shadow);padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .1s}
@@ -270,6 +301,7 @@ th{font-weight:600}
       <button class="tile" style="--c:var(--pink)" id="toColor"><span class="ic">🖍️</span><span class="nm">Colorier</span><span class="lv">9 dessins</span></button>
       <button class="tile" style="--c:var(--orange)" id="toDraw"><span class="ic">🎨</span><span class="nm">Dessiner</span><span class="lv">Dessin libre</span></button>
       <button class="tile" style="--c:var(--blue)" id="toWrite"><span class="ic">✏️</span><span class="nm">Mon cahier</span><span class="lv">Écris ce que tu veux</span></button>
+      <button class="tile" style="--c:var(--green)" id="toJardin"><span class="ic">🌻</span><span class="nm">Mon jardin</span><span class="lv">Fleurs et trophées</span></button>
       <button class="tile" style="--c:var(--gold)" id="toAlbum"><span class="ic">📒</span><span class="nm">Mon album</span><span class="lv" id="albumCount"></span></button>
     </div>
     <button class="parentLink" id="toGate">🔒 Espace parents</button>
@@ -318,6 +350,19 @@ th{font-weight:600}
     <div class="canvasBox"><canvas id="cv"></canvas></div>
     <div class="palette" id="palette"></div>
     <div class="palette" id="tools"></div>
+  </section>
+
+  <!-- Jardin -->
+  <section id="jardin" class="hidden">
+    <div class="bar">
+      <button class="round" data-home aria-label="Retour">🏠</button>
+      <div class="dtitle">Mon jardin</div>
+      <div style="width:52px"></div>
+    </div>
+    <div class="garden" id="garden"></div>
+    <p class="sub center" id="gardenText" style="margin-top:14px"></p>
+    <h3>🏆 Mes trophées</h3>
+    <div class="trophies" id="trophies"></div>
   </section>
 
   <!-- Frise ABC -->
@@ -610,7 +655,7 @@ const BRAVO = ['Bravo !', 'Super !', 'Génial !', 'Tu es trop forte !', 'Excelle
 const ENCORE = ['Presque ! Essaie encore.', 'Oups, regarde bien et réessaie.', 'Pas tout à fait, essaie encore.', 'Ce n’est pas grave, réessaie !', 'Prends ton temps et réessaie.'];
 
 /* ---------- Écrans ---------- */
-const SCREENS = ['setup', 'menu', 'game', 'end', 'album', 'draw', 'color', 'write', 'abc', 'gate', 'parent', 'pause'];
+const SCREENS = ['setup', 'menu', 'game', 'end', 'album', 'draw', 'color', 'write', 'abc', 'jardin', 'gate', 'parent', 'pause'];
 let cur = 'menu';
 function show(id) {
   cur = id;
@@ -636,9 +681,15 @@ const GAMES = {
   ecrire:   { name: 'J’écris',           icon: '⌨️', cat: 'Lire',      color: 'var(--blue)',   round: roundEcrire },
   alphabet: { name: 'L’alphabet',        icon: '🔠', cat: 'Lire',      color: 'var(--pink)',   round: roundAlphabet },
   syllabes: { name: 'Sons et syllabes',  icon: '🔡', cat: 'Lire',      color: 'var(--violet)', round: roundPhonics },
+  heure:    { name: 'L’heure et les jours', icon: '🕐', cat: 'Découvrir', color: 'var(--blue)',  round: roundHeure },
+  espace:   { name: 'Où est-il ?',       icon: '🧭', cat: 'Découvrir', color: 'var(--green)',  round: roundEspace },
+  emotions: { name: 'Les émotions',      icon: '😊', cat: 'Découvrir', color: 'var(--gold)',   round: roundEmotions },
+  anglais:  { name: 'Un peu d’anglais',  icon: '🇬🇧', cat: 'Découvrir', color: 'var(--violet)', round: roundAnglais },
+  boutique: { name: 'La boutique',       icon: '🛒', cat: 'Compter',   color: 'var(--gold)',   round: roundBoutique },
+  labyrinthe: { name: 'Labyrinthes',     icon: '🌀', cat: 'Réfléchir', color: 'var(--green)',  round: roundMaze, rounds: 3 },
   frise:    { name: 'Ma frise ABC',      icon: '📜', cat: 'Lire',      color: 'var(--gold)',   open: () => openFrise() }
 };
-const CATS = { 'Réfléchir': '🧠 Réfléchir', 'Observer': '👀 Observer', 'Compter': '🔢 Compter', 'Lire': '📖 Lire et écrire' };
+const CATS = { 'Réfléchir': '🧠 Réfléchir', 'Observer': '👀 Observer', 'Compter': '🔢 Compter', 'Lire': '📖 Lire et écrire', 'Découvrir': '🌍 Découvrir' };
 const STICKERS = ['🦄','🌈','🧁','🎀','👑','🦋','🌸','🐱','🐰','🐼','🦊','🐬','🍓','🍭','🎈','⭐','🌙','☀️','🌷','🐞','🐢','🦒','🐧','🍉','🍦','🎠','🎨','💎','🏰','🧚‍♀️'];
 const AVATARS = ['🦉','🐱','🐰','🦊','🐼','🦋','🧚‍♀️','👸','🐬','🐨'];
 
@@ -694,7 +745,7 @@ function nextRound() {
   if (cur !== 'game') return;
   if (state.round >= state.total) return endGame();
   if (timeUp()) return showPause();
-  state.busy = false; state.token++; kbHandler = null;
+  state.busy = false; state.token++; kbHandler = null; mazeMove = null; lastEn = null;
   renderDots();
   $('stage').innerHTML = ''; $('opts').innerHTML = ''; $('opts').className = 'opts';
   GAMES[curGame()].round(level());
@@ -739,15 +790,17 @@ function endGame() {
     const st = pick(left); data.stickers.push(st);
     gift = `<span>${st}</span>Nouvel autocollant pour ton album !`;
   } else gift = `<span>🏆</span>Ton album est complet, bravo !`;
+  data.growth = (data.growth || 0) + 1;
+  const tro = checkTrophies().map(t => `<div class="newtro">🏆 Nouveau trophée : ${t[1]} ${t[2]}</div>`).join('');
   save();
   $('endText').innerHTML = `Tu as gagné ${state.earned} étoile${state.earned > 1 ? 's' : ''} !${extra}`;
-  $('endGift').innerHTML = gift;
+  $('endGift').innerHTML = gift + tro;
   $('again').classList.toggle('hidden', state.mode === 'daily');
   if (state.mode === 'mix') $('again').classList.remove('hidden');
   show('end');
   sOk(); say(`Bravo ${data.name} ! Tu as gagné ${state.earned} étoiles et un nouvel autocollant !`, false);
 }
-$('speak').onclick = () => say(lastSay);
+$('speak').onclick = () => { say(lastSay); if (lastEn) { const en = lastEn; afterSpeech(() => { if (lastEn === en) sayEn(en); }, 200, 9000); } };
 $('again').onclick = () => state.mode === 'mix' ? startMix() : startGame(state.id);
 
 /* Boutons de réponse génériques : items = [{html, ok, aria, msg, cls}] */
@@ -1097,7 +1150,7 @@ function roundTaille(L) { runVariant('taille', [vAsc, vExtreme, vDesc, vCrayons]
 /* ===== 7. Compter ===== */
 const COMPTE_POOL = [['🍓', 'fraises'], ['🎈', 'ballons'], ['⭐', 'étoiles'], ['🐞', 'coccinelles'], ['🍪', 'biscuits'], ['🌸', 'fleurs'], ['🐟', 'poissons'], ['🐥', 'poussins'], ['🍒', 'cerises'], ['🧁', 'gâteaux']];
 const countMax = L => [5, 10, 12][L - 1];
-function near(n, k = 3, max = 15) { const set = new Set([n]); while (set.size < k) { const d = n + rand(5) - 2; if (d >= 1 && d <= max) set.add(d); } return shuffle([...set]); }
+function near(n, k = 3, max = 15) { const set = new Set([n]); let sp = 2, tries = 0; while (set.size < k) { const d = n + rand(2 * sp + 1) - sp; if (d >= 1 && d <= max) set.add(d); if (++tries > 25) { sp++; tries = 0; } } return shuffle([...set]); }
 function vCompte(L) {
   const range = L === 3 ? Array.from({ length: 9 }, (_, i) => i + 4) : Array.from({ length: countMax(L) }, (_, i) => i + 1);
   const n = one('compteN' + L, range, 3), e = one('compteE', COMPTE_POOL);
@@ -1308,6 +1361,7 @@ function buildKeyboard(box, onKey, extras = false) {
   return kb;
 }
 document.addEventListener('keydown', e => {
+  if (mazeMove && cur === 'game' && /^Arrow/.test(e.key)) { e.preventDefault(); mazeMove({ ArrowUp: 't', ArrowDown: 'b', ArrowLeft: 'l', ArrowRight: 'r' }[e.key]); return; }
   if (!kbHandler || !['game', 'write'].includes(cur)) return;
   if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1557,6 +1611,293 @@ function vSonLettre(L) {
   choices(shuffle([k, ...others]).map(x => ({ html: x, cls: 'num syl', ok: x === k, msg: `Bravo ! ${t[1]} commence par le son de ${k === 'ch' ? 'c, h' : k} !` })), L === 3);
 }
 function roundPhonics(L) { runVariant('syllabes', [vSyllEcoute, vSonDebut, vSyllAssemble, vSyllLire, vSonLettre], L); }
+
+/* ===== Outils communs ===== */
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const estCe = (a, mot = 'Est-ce') => `${mot}… ` + a.slice(0, -1).map(x => cap(x) + ' ?').join(' ') + ` Ou ${a[a.length - 1]} ?`;
+const ouList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ou ' + a[a.length - 1];
+
+/* ===== 15. L’heure et les jours ===== */
+function clockSvg(h, m) {
+  const ha = ((h % 12) + m / 60) * 30, ma = m * 6;
+  let nums = '';
+  for (let i = 1; i <= 12; i++) { const a = (i * 30 - 90) * Math.PI / 180; nums += `<text x="${(50 + 36 * Math.cos(a)).toFixed(1)}" y="${(50 + 36 * Math.sin(a) + 4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#5B4A6B">${i}</text>`; }
+  return `<svg viewBox="0 0 100 100" class="clock" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#fff" stroke="#CDBDF2" stroke-width="5"/>${nums}<line x1="50" y1="50" x2="50" y2="28" stroke="#D9709A" stroke-width="5.5" stroke-linecap="round" transform="rotate(${ha} 50 50)"/><line x1="50" y1="50" x2="50" y2="15" stroke="#8C74CF" stroke-width="3" stroke-linecap="round" transform="rotate(${ma} 50 50)"/><circle cx="50" cy="50" r="3.5" fill="#5B4A6B"/></svg>`;
+}
+const hourLabel = (h, m) => `${h} heure${h > 1 ? 's' : ''}${m === 30 ? ' et demie' : m === 15 ? ' et quart' : ''}`;
+function timesOf(L) { const ms = [[0], [0, 30], [0, 15, 30]][L - 1], all = []; for (let h = 1; h <= 11; h++) ms.forEach(m => all.push([h, m])); return all; }
+function vHeureLire(L) {
+  const all = timesOf(L), t = one('hL' + L, all);
+  const others = sample(all.filter(x => x !== t && (L === 1 || Math.abs(x[0] - t[0]) <= 2)), 2), order = shuffle([t, ...others]);
+  $('stage').innerHTML = clockSvg(t[0], t[1]);
+  setPrompt(`Quelle heure est-il ? ${estCe(order.map(x => hourLabel(...x)))}`);
+  choices(order.map(x => ({ html: hourLabel(...x), cls: 'txt', ok: x === t, msg: `Bravo ! Il est ${hourLabel(...t)} !` })));
+}
+function vHeureTrouve(L) {
+  const all = timesOf(L), t = one('hT' + L, all), others = sample(all.filter(x => x !== t), 2);
+  setPrompt(`Trouve l’horloge qui montre ${hourLabel(...t)}.`);
+  choices(shuffle([t, ...others]).map(x => ({ html: clockSvg(...x), cls: 'clk', aria: hourLabel(...x), ok: x === t, msg: `Bravo ! Il est ${hourLabel(...t)} !` })));
+}
+const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+function vJours(L) {
+  const avant = L > 1 && rand(2) === 1, i = one('jour', [0, 1, 2, 3, 4, 5, 6]);
+  const ans = JOURS[(i + (avant ? 6 : 1)) % 7], order = shuffle([ans, ...sample(JOURS.filter(x => x !== ans && x !== JOURS[i]), 2)]);
+  $('stage').innerHTML = `<div class="dayc">${JOURS[i]}</div>`;
+  setPrompt(`Quel jour vient juste ${avant ? 'avant' : 'après'} ${JOURS[i]} ? ${estCe(order)}`);
+  choices(order.map(x => ({ html: x, cls: 'txt', ok: x === ans, msg: `Bravo ! ${avant ? ans + ', puis ' + JOURS[i] : JOURS[i] + ', puis ' + ans} !` })));
+}
+const MOMENTS = [['le matin', '🌅'], ['l’après-midi', '☀️'], ['le soir', '🌆'], ['la nuit', '🌙']];
+const ACTIVITES = [['Je me réveille et je prends mon petit-déjeuner.', 0], ['Je pars à l’école avec mon cartable.', 0], ['Je prends mon goûter en sortant de l’école.', 1], ['Je joue au parc après la sieste.', 1], ['Je prends mon bain et je dîne.', 2], ['Papa me lit une histoire avant de dormir.', 2], ['Je dors dans mon lit, il fait tout noir.', 3], ['La lune et les étoiles brillent dans le ciel.', 3]];
+function vMoment() {
+  const a = one('mom', ACTIVITES);
+  setPrompt(`${a[0]} C’est quand ? Le matin, l’après-midi, le soir ou la nuit ?`);
+  choices(MOMENTS.map((m, i) => ({ html: `<span class="mo">${m[1]}</span><small>${m[0]}</small>`, cls: 'txt', aria: m[0], ok: i === a[1], msg: `Oui, c’est ${m[0]} !` })), true);
+}
+function roundHeure(L) { runVariant('heure', [vHeureLire, vJours, vHeureTrouve, vMoment], L); }
+
+/* ===== 16. Où est-il ? (gauche, droite, sur, sous) ===== */
+const REFS = [['📦', 'la boîte', 'de la boîte'], ['🪑', 'la chaise', 'de la chaise'], ['🛏️', 'le lit', 'du lit'], ['🌳', 'l’arbre', 'de l’arbre'], ['🏠', 'la maison', 'de la maison']];
+const MOVERS = [['🐱', 'le chat'], ['🐶', 'le chien'], ['⚽', 'le ballon'], ['🐰', 'le lapin'], ['🦋', 'le papillon'], ['🐞', 'la coccinelle']];
+const POS = [['sur', 0, 1, '⬆️'], ['sous', 2, 1, '⬇️'], ['à gauche', 1, 0, '⬅️'], ['à droite', 1, 2, '➡️']];
+const posLabel = (p, r) => p[0].startsWith('à') ? `${p[0]} ${r[2]}` : `${p[0]} ${r[1]}`;
+function scene(r, mv, p) {
+  let html = '';
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) {
+    const c = y === 1 && x === 1 ? r[0] : (p && p[1] === y && p[2] === x ? mv[0] : '');
+    html += `<button class="sc" data-y="${y}" data-x="${x}" tabindex="-1">${c}</button>`;
+  }
+  return `<div class="scene">${html}</div>`;
+}
+function vOuEst(L) {
+  const r = one('ref', REFS), mv = one('mov', MOVERS), p = one('pos', POS);
+  $('stage').innerHTML = scene(r, mv, p);
+  const order = shuffle(L === 1 ? [p, pick(POS.filter(x => x !== p))] : POS.slice());
+  setPrompt(`Où est ${mv[1]} ? ${estCe(order.map(o => posLabel(o, r)), 'Est-il')}`);
+  choices(order.map(o => ({ html: `<span class="mo">${o[3]}</span><small>${o[0]}</small>`, cls: 'txt', aria: posLabel(o, r), ok: o === p, msg: `Bravo ! ${cap(mv[1])} est ${posLabel(p, r)} !` })), order.length === 4);
+}
+function vPlace() {
+  const r = one('ref', REFS), mv = one('mov', MOVERS), p = one('pos2', POS);
+  $('stage').innerHTML = scene(r, mv, null);
+  setPrompt(`Mets ${mv[1]} ${posLabel(p, r)}. Touche la bonne case !`);
+  $('stage').querySelectorAll('.sc').forEach(c => {
+    const y = +c.dataset.y, x = +c.dataset.x;
+    if (!POS.some(q => q[1] === y && q[2] === x)) { c.disabled = true; return; }
+    c.classList.add('tap'); c.tabIndex = 0;
+    c.onclick = () => {
+      if (state.busy) return;
+      if (y === p[1] && x === p[2]) { c.textContent = mv[0]; c.classList.add('ok'); win(`Bravo ! ${cap(mv[1])} est ${posLabel(p, r)} !`); }
+      else { shake(c); lose(); }
+    };
+  });
+}
+function vRang() {
+  const items = sample(MOVERS, 3), k = one('rang', [0, 1, 2]), lab = ['à gauche', 'au milieu', 'à droite'][k];
+  setPrompt(`Touche celui qui est ${lab}.`);
+  choices(items.map((m, i) => ({ html: m[0], aria: m[1], ok: i === k, msg: `Bravo ! ${cap(m[1])} est ${lab} !` })));
+}
+function roundEspace(L) { runVariant('espace', [vOuEst, vPlace, vRang], L); }
+
+/* ===== 17. Les émotions ===== */
+const EMOS = [
+  { e: '😊', q: 'qui est content', f: 'être contente' }, { e: '😢', q: 'qui est triste', f: 'être triste' },
+  { e: '😠', q: 'qui est fâché', f: 'être fâchée' }, { e: '😮', q: 'qui est surpris', f: 'être surprise' },
+  { e: '😨', q: 'qui a peur', f: 'avoir peur' }, { e: '😴', q: 'qui est fatigué', f: 'être fatiguée' }
+];
+const SITUATIONS = [
+  ['On t’offre un beau cadeau.', 0], ['Ta copine vient jouer chez toi.', 0], ['Ta glace tombe par terre.', 1], ['Ton doudou est perdu.', 1],
+  ['Quelqu’un casse ton jouet exprès.', 2], ['Ton frère prend ton dessin sans demander.', 2], ['Un énorme gâteau apparaît d’un coup.', 3],
+  ['Il y a un gros orage pendant la nuit.', 4], ['Tu entends un bruit bizarre dans le noir.', 4], ['Tu as joué toute la journée, c’est l’heure de dormir.', 5]
+];
+function vEmoNom(L) {
+  const t = one('emo', EMOS), list = [t, ...sample(EMOS.filter(x => x !== t), [2, 3, 5][L - 1])];
+  setPrompt(`Touche le visage ${t.q}.`);
+  choices(shuffle(list).map(x => ({ html: x.e, aria: x.q, ok: x === t, msg: `Bravo ! Ce visage ${t.q.replace('qui ', '')} !` })), list.length === 4);
+}
+function vEmoSit(L) {
+  const s = one('sit', SITUATIONS), t = EMOS[s[1]], list = [t, ...sample(EMOS.filter(x => x !== t), [2, 3, 5][L - 1])];
+  setPrompt(`${s[0]} Comment tu te sens ?`);
+  choices(shuffle(list).map(x => ({ html: x.e, aria: x.q, ok: x === t, msg: `Oui, on peut ${t.f}. C’est normal !` })), list.length === 4);
+}
+function roundEmotions(L) { runVariant('emotions', [vEmoSit, vEmoNom], L); }
+
+/* ===== 18. La boutique (nombres jusqu’à 20 et monnaie) ===== */
+const coinSvg = v => `<svg viewBox="0 0 60 60" class="coin" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="${v === 2 ? '#ECEBF2' : '#F7DE97'}" stroke="${v === 2 ? '#F2D27E' : '#DDBE68'}" stroke-width="6"/><text x="30" y="37" text-anchor="middle" font-size="19" font-weight="700" fill="#5B4A6B">${v}€</text></svg>`;
+function vCompte20(L) {
+  const lo = [8, 10, 12][L - 1], hi = [12, 16, 20][L - 1], n = one('c20' + L, Array.from({ length: hi - lo + 1 }, (_, i) => i + lo), 4);
+  const e = one('compteE', COMPTE_POOL)[0], st = $('stage');
+  for (let i = 0; i < n; i += 5) { const d = document.createElement('div'); d.className = 'tens'; d.textContent = e.repeat(Math.min(5, n - i)); st.appendChild(d); }
+  setPrompt('Compte bien, ils sont rangés par groupes de 5. Combien y en a-t-il ?');
+  choices(near(n, 3, 20).map(v => ({ html: String(v), cls: 'num', ok: v === n, msg: `Bravo ! Il y en a ${n} !` })));
+}
+function coinsFor(total, L) { const c = []; let t = total; while (t > 0) { const v = L > 1 && t >= 2 && rand(2) ? 2 : 1; c.push(v); t -= v; } return shuffle(c); }
+function vPieces(L) {
+  const total = 2 + rand([4, 8, 13][L - 1]), st = $('stage');
+  coinsFor(total, L).forEach(v => st.insertAdjacentHTML('beforeend', coinSvg(v)));
+  setPrompt(L === 1 ? 'Combien d’euros y a-t-il ?' : 'Attention, une pièce de 2 euros compte pour 2 ! Combien d’euros en tout ?');
+  choices(near(total, 3, 20).map(v => ({ html: v + ' €', cls: 'num', ok: v === total, msg: `Bravo ! Ça fait ${total} euros !` })));
+}
+const ARTICLES = [['🧸', 'l’ours en peluche'], ['🍭', 'la sucette'], ['🎈', 'le ballon'], ['📕', 'le livre'], ['🍦', 'la glace'], ['🧃', 'le jus de fruits'], ['🪀', 'le yoyo'], ['🖍️', 'les crayons']];
+function vPayer(L) {
+  const art = one('art', ARTICLES), price = [2, 3, 5][L - 1] + rand([4, 6, 8][L - 1]);
+  $('stage').innerHTML = `<div class="big1">${art[0]}</div><span class="price">${price} €</span>`;
+  setPrompt(`${cap(art[1])} coûte ${price} euros. Touche les pièces pour payer, puis appuie sur Payer.`);
+  const box = $('opts'); box.classList.add('find');
+  const coins = L === 1 ? Array(Math.max(6, price + 1)).fill(1) : [...Array(5).fill(1), ...Array(Math.ceil(price / 2) + 1).fill(2)];
+  let sum = 0;
+  const paid = document.createElement('div'); paid.className = 'paid';
+  const upd = () => { paid.textContent = L < 3 ? `Tu as donné : ${sum} €` : ''; };
+  coins.forEach(v => {
+    const b = document.createElement('button'); b.className = 'opt coinb'; b.innerHTML = coinSvg(v); b.setAttribute('aria-label', v + ' euro' + (v > 1 ? 's' : ''));
+    b.onclick = () => { if (state.busy) return; b.classList.toggle('sel'); sum += b.classList.contains('sel') ? v : -v; sTap(); upd(); };
+    box.appendChild(b);
+  });
+  upd(); box.appendChild(paid);
+  const ok = document.createElement('button'); ok.className = 'btn okbtn'; ok.textContent = 'Payer 🛒';
+  ok.onclick = () => {
+    if (state.busy) return;
+    if (sum === price) win(`Bravo ! Tu as payé ${price} euros. Voilà ${art[1]} !`);
+    else { lose(); say(`Tu as donné ${sum} euros. Il faut ${price} euros.`, false); }
+  };
+  box.appendChild(ok);
+}
+function vNombre20(L) {
+  const lo = [1, 1, 10][L - 1], hi = [10, 15, 20][L - 1], n = one('n20' + L, Array.from({ length: hi - lo + 1 }, (_, i) => i + lo), 5);
+  const set = new Set([n]); if (n > 10 && n % 11) set.add(+String(n).split('').reverse().join(''));
+  while (set.size < 3) { const d = n + rand(5) - 2; if (d >= 1 && d <= 20) set.add(d); }
+  $('stage').innerHTML = '<div class="big1">👂</div>';
+  $('prompt').textContent = 'Écoute bien et touche le bon nombre.';
+  say(`Touche le nombre ${n}.`);
+  choices(shuffle([...set]).map(v => ({ html: String(v), cls: 'num', ok: v === n, msg: `Bravo ! C’était ${n} !` })));
+}
+function roundBoutique(L) { runVariant('boutique', [vPayer, vCompte20, vPieces, vNombre20], L); }
+
+/* ===== 19. Labyrinthes ===== */
+const MAZE_PAIRS = [['🐰', '🥕', 'le lapin', 'sa carotte'], ['🐭', '🧀', 'la souris', 'son fromage'], ['🐝', '🌸', 'l’abeille', 'sa fleur'], ['🐶', '🦴', 'le chien', 'son os'], ['🐢', '🥬', 'la tortue', 'sa salade'], ['🐿️', '🌰', 'l’écureuil', 'sa noisette']];
+let mazeMove = null;
+function makeMaze(n) {
+  const W = [...Array(n * n)].map(() => ({ t: 1, r: 1, b: 1, l: 1 })), seen = new Set([0]), st = [0];
+  while (st.length) {
+    const c = st[st.length - 1], x = c % n, y = (c - x) / n, nb = [];
+    if (y > 0 && !seen.has(c - n)) nb.push([c - n, 't', 'b']);
+    if (x < n - 1 && !seen.has(c + 1)) nb.push([c + 1, 'r', 'l']);
+    if (y < n - 1 && !seen.has(c + n)) nb.push([c + n, 'b', 't']);
+    if (x > 0 && !seen.has(c - 1)) nb.push([c - 1, 'l', 'r']);
+    if (!nb.length) { st.pop(); continue; }
+    const [k, a, b] = pick(nb); W[c][a] = 0; W[k][b] = 0; seen.add(k); st.push(k);
+  }
+  return W;
+}
+function vMaze(L) {
+  const n = [4, 5, 6][L - 1], W = makeMaze(n), P = one('maze', MAZE_PAIRS), goal = n * n - 1;
+  let pos = 0;
+  const g = document.createElement('div'); g.className = 'maze'; g.style.gridTemplateColumns = `repeat(${n},1fr)`;
+  W.forEach(w => { const c = document.createElement('div'); c.className = 'mc'; c.style.borderWidth = `${w.t ? 2 : 0}px ${w.r ? 2 : 0}px ${w.b ? 2 : 0}px ${w.l ? 2 : 0}px`; g.appendChild(c); });
+  $('stage').appendChild(g);
+  const cells = [...g.children];
+  const draw = () => { cells.forEach((c, i) => { c.textContent = i === pos ? P[0] : (i === goal ? P[1] : ''); }); cells[pos].classList.add('trail'); };
+  draw();
+  const mv = d => {
+    if (state.busy || !d) return;
+    const w = W[pos];
+    const np = d === 't' && !w.t ? pos - n : d === 'b' && !w.b ? pos + n : d === 'l' && !w.l ? pos - 1 : d === 'r' && !w.r ? pos + 1 : null;
+    if (np === null) { tone([200], 0.06, 'triangle'); return; }
+    pos = np; sTap(); draw();
+    if (pos === goal) { mazeMove = null; win(`Bravo ! ${cap(P[2])} a trouvé ${P[3]} !`); }
+  };
+  mazeMove = mv;
+  cells.forEach((c, i) => c.onclick = () => mv(i === pos - n ? 't' : i === pos + n ? 'b' : (i === pos - 1 && pos % n > 0) ? 'l' : (i === pos + 1 && i % n > 0) ? 'r' : null));
+  let sx = null, sy = null;
+  g.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+  g.addEventListener('pointerup', e => {
+    if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 25) return;
+    mv(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'b' : 't'));
+  });
+  const pad = document.createElement('div'); pad.className = 'pad';
+  pad.innerHTML = '<span></span><button data-d="t" aria-label="Haut">⬆️</button><span></span><button data-d="l" aria-label="Gauche">⬅️</button><span></span><button data-d="r" aria-label="Droite">➡️</button><span></span><button data-d="b" aria-label="Bas">⬇️</button><span></span>';
+  pad.querySelectorAll('button').forEach(b => b.onclick = () => mv(b.dataset.d));
+  $('opts').appendChild(pad);
+  setPrompt(`Aide ${P[2]} à trouver ${P[3]} ! Utilise les flèches, ou glisse ton doigt.`);
+}
+function roundMaze(L) { vMaze(L); }
+
+/* ===== 20. Un peu d’anglais ===== */
+let enVoice = null, lastEn = null;
+function pickEn() {
+  try {
+    const bad = /compact|eloquence|grandma|grandpa|rocko|shelley|flo|sandy|reed|eddy|albert|bahh|bells|boing|bubbles|cellos|wobble|zarvox|trinoids|whisper|organ|jester|superstar|bad news|good news/i;
+    const sc = v => (/en-us|en_us/i.test(v.lang) ? 5 : 0) + (/enhanced|premium|natural|neural|google|samantha|ava|allison|susan|zoe/i.test(v.name) ? 10 : 0) - (bad.test(v.name) ? 40 : 0);
+    enVoice = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)).sort((a, b) => sc(b) - sc(a))[0] || null;
+  } catch (e) {}
+}
+function sayEn(w) {
+  if (!data.settings.voice) return;
+  try {
+    if (!enVoice) pickEn();
+    const u = new SpeechSynthesisUtterance(w); u.lang = enVoice ? enVoice.lang : 'en-US'; if (enVoice) u.voice = enVoice;
+    u.rate = Math.max(0.5, (data.settings.rate || 0.55) + 0.1); u.onend = u.onerror = () => { speakEnd = Date.now(); };
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function askEn(fr, en) { lastEn = en; setPrompt(fr); const tk = state.token; afterSpeech(() => { if (tk === state.token && !state.busy && cur === 'game') sayEn(en); }, 200, 9000); }
+const EN_COL = [['red', 'le rouge', '#F2545B'], ['blue', 'le bleu', '#3D8BFD'], ['yellow', 'le jaune', '#FFC93C'], ['green', 'le vert', '#2FBF71'], ['pink', 'le rose', '#FF7EB6'], ['orange', 'l’orange', '#FF8C2B'], ['purple', 'le violet', '#9B5DE5'], ['brown', 'le marron', '#8B5A3C']];
+const EN_ANI = [['cat', 'le chat', '🐱'], ['dog', 'le chien', '🐶'], ['bird', 'l’oiseau', '🐦'], ['fish', 'le poisson', '🐟'], ['horse', 'le cheval', '🐴'], ['cow', 'la vache', '🐮'], ['pig', 'le cochon', '🐷'], ['duck', 'le canard', '🦆'], ['rabbit', 'le lapin', '🐰'], ['lion', 'le lion', '🦁']];
+const EN_NUM = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+function vEnCouleur(L) {
+  const t = one('enC', EN_COL), list = [t, ...sample(EN_COL.filter(x => x !== t), [2, 3, 4][L - 1])];
+  askEn('Écoute le mot en anglais, puis touche la bonne couleur.', t[0]);
+  choices(shuffle(list).map(x => ({ html: `<span class="blob" style="background:${x[2]}"></span>`, aria: x[0], ok: x === t, msg: `Bravo ! Ça veut dire ${t[1]} !` })), list.length === 4);
+}
+function vEnAnimal(L) {
+  const t = one('enA', EN_ANI), list = [t, ...sample(EN_ANI.filter(x => x !== t), [2, 3, 3][L - 1])];
+  askEn('Écoute le nom de l’animal en anglais, puis touche-le.', t[0]);
+  choices(shuffle(list).map(x => ({ html: x[2], aria: x[0], ok: x === t, msg: `Bravo ! Ça veut dire ${t[1]} !` })), list.length === 4);
+}
+function vEnNombre(L) {
+  const max = [5, 10, 10][L - 1], n = one('enN' + L, Array.from({ length: max }, (_, i) => i + 1));
+  askEn('Écoute le nombre en anglais, puis touche-le.', EN_NUM[n - 1]);
+  choices(near(n, L === 3 ? 4 : 3, 10).map(v => ({ html: String(v), cls: 'num', ok: v === n, msg: `Bravo ! Ça veut dire ${n} !` })), L === 3);
+}
+function roundAnglais(L) { runVariant('anglais', [vEnAnimal, vEnCouleur, vEnNombre], L); }
+
+/* ===== Jardin et trophées ===== */
+const FLEURS = ['🌷', '🌻', '🌸', '🌼', '🌹', '💐', '🌺'];
+const TROPHIES = [
+  ['first', '🎈', 'Première partie', d => (d.growth || 0) >= 1], ['p10', '🎯', '10 parties', d => (d.growth || 0) >= 10],
+  ['p50', '🏅', '50 parties', d => (d.growth || 0) >= 50], ['s50', '⭐', '50 étoiles', d => d.stars >= 50],
+  ['s150', '🌟', '150 étoiles', d => d.stars >= 150], ['s400', '💫', '400 étoiles', d => d.stars >= 400],
+  ['d3', '🔥', '3 jours de défi', d => (d.daily.streak || 0) >= 3], ['d7', '🏆', '7 jours de défi', d => (d.daily.streak || 0) >= 7],
+  ['a15', '📒', '15 autocollants', d => d.stickers.length >= 15], ['a30', '👑', 'Album complet', d => d.stickers.length >= 30],
+  ['l3', '🚀', 'Niveau 3 dans un jeu', d => Object.values(d.stats).some(s => s.level === 3)],
+  ['l10', '🧠', 'Niveau 3 dans 10 jeux', d => Object.values(d.stats).filter(s => s.level === 3).length >= 10],
+  ['art', '🎨', '3 coloriages finis', d => Object.keys(d.colorDone || {}).length >= 3],
+  ['ecr', '✏️', 'Petite écrivaine', d => (d.cahier || '').replace(/\s/g, '').length >= 20],
+  ['jar', '🌻', '5 fleurs au jardin', d => Math.floor((d.growth || 0) / 3) >= 5]
+];
+function checkTrophies() {
+  data.trophies = data.trophies || [];
+  const nw = TROPHIES.filter(t => !data.trophies.includes(t[0]) && t[3](data));
+  nw.forEach(t => data.trophies.push(t[0]));
+  return nw;
+}
+function openJardin() {
+  if (timeUp()) return showPause();
+  checkTrophies(); save();
+  const g = data.growth || 0, box = $('garden'); box.innerHTML = '';
+  for (let i = 0; i < 20; i++) {
+    const s = Math.max(0, Math.min(3, g - i * 3));
+    const d = document.createElement('div'); d.className = 'plot';
+    d.textContent = s === 0 ? '' : s === 1 ? '🌱' : s === 2 ? '🌿' : FLEURS[i % FLEURS.length];
+    box.appendChild(d);
+  }
+  const left = 3 - (g % 3);
+  $('gardenText').textContent = g >= 60 ? 'Ton jardin est magnifique, toutes les fleurs ont poussé !' : `Chaque partie terminée fait pousser ton jardin. Encore ${left} partie${left > 1 ? 's' : ''} pour la prochaine étape !`;
+  const tb = $('trophies'); tb.innerHTML = '';
+  TROPHIES.forEach(t => { const has = data.trophies.includes(t[0]); tb.insertAdjacentHTML('beforeend', `<div class="tro${has ? '' : ' lock'}"><span>${has ? t[1] : '🔒'}</span>${t[2]}</div>`); });
+  show('jardin');
+  say('Voici ton jardin ! Chaque partie terminée fait pousser tes fleurs.', false);
+}
+$('toJardin').onclick = openJardin;
 
 /* ---------- Album ---------- */
 $('toAlbum').onclick = () => {

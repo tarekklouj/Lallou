@@ -176,6 +176,41 @@ h3{font-size:1.2rem;margin:22px 0 10px;font-weight:600}
 .tro.lock{opacity:.45}
 .newtro{margin-top:8px;font-weight:700}
 
+/* Récompenses, bilan, révisions */
+.daily.rev{background:linear-gradient(120deg,#DDF3E8,#E6DDFA);box-shadow:0 6px 0 var(--greenD)}
+.goal{background:var(--card);border-radius:22px;padding:14px 18px;box-shadow:0 5px 0 var(--shadow);margin-bottom:8px;display:flex;flex-direction:column;gap:4px}
+.goal b{font-size:1.15rem}.goal small{font-size:1rem}
+.gbar{height:14px;border-radius:999px;background:var(--soft);overflow:hidden}.gbar i{display:block;height:100%;background:linear-gradient(90deg,#F7B2CB,#CDBDF2)}
+.toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);z-index:30;background:var(--card);color:var(--ink);padding:12px 18px;border-radius:999px;box-shadow:0 6px 18px rgba(91,74,107,.18);font-weight:600;max-width:92vw;text-align:center}
+.toast.go{animation:tin .35s ease-out}
+@keyframes tin{from{transform:translate(-50%,-20px);opacity:0}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:25;overflow:hidden}
+.confetti span{position:absolute;top:-40px;animation:fall 2.3s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.av-wrap{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;vertical-align:middle}
+.av-wrap .av-body{font-size:2rem;line-height:1}
+.av-wrap .av-tete{position:absolute;top:-14px;font-size:1.3rem}
+.av-wrap .av-yeux{position:absolute;top:10px;font-size:1rem}
+.av-wrap .av-main{position:absolute;right:-10px;bottom:-4px;font-size:1.1rem}
+.av-wrap.big{width:190px;height:190px;box-shadow:0 8px 0 var(--shadow)}
+.av-wrap.big .av-body{font-size:7rem}
+.av-wrap.big .av-tete{top:-20px;font-size:3.6rem}
+.av-wrap.big .av-yeux{top:56px;font-size:2.6rem}
+.av-wrap.big .av-main{right:-18px;bottom:6px;font-size:3.2rem}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+.shopi{background:var(--card);border-radius:18px;padding:10px 6px;box-shadow:0 4px 0 var(--shadow);display:flex;flex-direction:column;align-items:center;gap:3px}
+.shopi .si{font-size:2.2rem;line-height:1.1}.shopi .si i{display:block;width:38px;height:38px;border-radius:50%;border:2px solid var(--shadow)}
+.shopi small{font-size:.85rem}.shopi b{font-size:.9rem}
+.shopi.worn{outline:3px solid var(--pinkT)}.shopi.cant{opacity:.5}
+.bdays{display:flex;gap:8px;align-items:flex-end;justify-content:space-between;margin:6px 0 10px}
+.bday{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1}
+.bbar{width:100%;max-width:28px;border-radius:8px 8px 3px 3px;background:linear-gradient(#CDBDF2,#F7B2CB)}
+.bday small{font-size:.8rem}.bday b{font-size:.8rem}
+.panel h4{margin:12px 0 4px;font-size:1.02rem}
+.blist{list-style:none;padding:0;margin:0}
+.blist li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:2px solid var(--soft);font-size:1rem}
+.blist li span{font-weight:700;white-space:nowrap}
+
 /* Frise ABC */
 .abcGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
 .abcKey{background:var(--card);border-radius:18px;box-shadow:0 4px 0 var(--shadow);padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .1s}
@@ -247,7 +282,7 @@ canvas{display:block;touch-action:none}
 .btn.small{display:inline-block;width:auto;padding:10px 18px;font-size:1.1rem;margin:0}
 
 /* Parents & accueil */
-input,select{font-family:inherit;font-size:1.2rem;padding:12px 16px;border-radius:16px;border:3px solid var(--shadow);background:var(--card);color:var(--ink);width:100%;max-width:320px}
+input,select,textarea{font-family:inherit;font-size:1.2rem;padding:12px 16px;border-radius:16px;border:3px solid var(--shadow);background:var(--card);color:var(--ink);width:100%;max-width:320px}
 .avatars{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0 22px}
 .av{width:58px;height:58px;border-radius:50%;background:var(--card);font-size:2rem;box-shadow:0 4px 0 var(--shadow)}
 .av.sel{outline:4px solid var(--pink);outline-offset:2px}
@@ -301,12 +336,15 @@ th{font-weight:600}
     <p class="hello" id="hello"></p>
     <button class="daily" id="daily"></button>
     <button class="daily mix" id="mix"><span class="ic">🎁</span><span><b>Mélange surprise</b><small>6 jeux différents à la suite</small></span></button>
+    <button class="daily rev hidden" id="rev"></button>
+    <div class="goal hidden" id="goalCard"></div>
     <div id="cats"></div>
     <h3>🎨 Créer</h3>
     <div class="menu">
       <button class="tile" style="--c:var(--pink)" id="toColor"><span class="ic">🖍️</span><span class="nm">Colorier</span><span class="lv">9 dessins</span></button>
       <button class="tile" style="--c:var(--orange)" id="toDraw"><span class="ic">🎨</span><span class="nm">Dessiner</span><span class="lv">Dessin libre</span></button>
       <button class="tile" style="--c:var(--blue)" id="toWrite"><span class="ic">✏️</span><span class="nm">Mon cahier</span><span class="lv">Écris ce que tu veux</span></button>
+      <button class="tile" style="--c:var(--pink)" id="toPerso"><span class="ic">👗</span><span class="nm">Mon personnage</span><span class="lv">Accessoires</span></button>
       <button class="tile" style="--c:var(--green)" id="toJardin"><span class="ic">🌻</span><span class="nm">Mon jardin</span><span class="lv">Fleurs et trophées</span></button>
       <button class="tile" style="--c:var(--gold)" id="toAlbum"><span class="ic">📒</span><span class="nm">Mon album</span><span class="lv" id="albumCount"></span></button>
     </div>
@@ -356,6 +394,18 @@ th{font-weight:600}
     <div class="canvasBox"><canvas id="cv"></canvas></div>
     <div class="palette" id="palette"></div>
     <div class="palette" id="tools"></div>
+  </section>
+
+  <!-- Personnage -->
+  <section id="perso" class="hidden">
+    <div class="bar">
+      <button class="round" data-home aria-label="Retour">🏠</button>
+      <div class="dtitle">Mon personnage</div>
+      <div style="width:52px"></div>
+    </div>
+    <div class="center" id="persoAv"></div>
+    <p class="sub center" id="persoWallet" style="margin-top:14px"></p>
+    <div class="shop" id="shop"></div>
   </section>
 
   <!-- Jardin -->
@@ -465,6 +515,33 @@ th{font-weight:600}
       <div class="row"><span>Petits sons</span><button class="sw2" id="pSfx" aria-label="Sons"></button></div>
     </div>
     <div class="panel">
+      <h3>Bilan</h3>
+      <p class="note">Questions réussies ces 7 derniers jours</p>
+      <div class="bdays" id="bDays"></div>
+      <h4>✅ Points forts</h4><ul class="blist" id="bForts"></ul>
+      <h4>🎯 À travailler</h4><ul class="blist" id="bFaibles"></ul>
+      <h4>🔄 Confusions fréquentes</h4><ul class="blist" id="bConf"></ul>
+      <p class="note">Les exercices « à travailler » lui sont reproposés dans « Mes révisions », sur l’accueil.</p>
+    </div>
+    <div class="panel">
+      <h3>Récompense promise</h3>
+      <p class="note">Fixez une vraie récompense (sortie au parc, histoire en plus…). Une barre de progression s’affiche sur l’accueil.</p>
+      <input id="pGoalText" maxlength="60" placeholder="Ex. : une sortie au parc">
+      <div class="row"><span>Étoiles à gagner</span><select id="pGoalStars"><option>30</option><option>50</option><option selected>100</option><option>200</option><option>300</option></select></div>
+      <button class="btn small" id="pGoalSave">Enregistrer l’objectif</button>
+      <p class="note" id="pGoalNote"></p>
+    </div>
+    <div class="panel">
+      <h3>Sauvegarde des progrès</h3>
+      <p class="note">Les progrès sont gardés dans ce navigateur. Faites une sauvegarde de temps en temps pour ne rien perdre, ou pour continuer sur un autre appareil.</p>
+      <button class="btn ghost small" id="pSaveCopy" style="margin:0 6px 8px 0">📤 Copier le code</button>
+      <button class="btn ghost small" id="pSaveFile" style="margin:0 0 8px">💾 Enregistrer un fichier</button>
+      <textarea id="pSaveCode" rows="3" placeholder="Pour restaurer : collez ici un code de sauvegarde"></textarea>
+      <button class="btn small" id="pRestore" style="margin:8px 6px 0 0">📥 Restaurer</button>
+      <label class="btn ghost small" style="margin:8px 0 0">📂 Ouvrir un fichier<input type="file" id="pSaveLoad" accept=".txt,text/plain" hidden></label>
+      <p class="note" id="pSaveNote"></p>
+    </div>
+    <div class="panel">
       <h3>Progrès</h3>
       <div class="row"><span>Étoiles</span><b id="pStars"></b></div>
       <div class="row"><span>Autocollants</span><b id="pStk"></b></div>
@@ -487,6 +564,8 @@ th{font-weight:600}
   </section>
 </div>
 <div class="pop" id="pop"></div>
+<div class="toast hidden" id="toast" role="status"></div>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
 
 <script>
 /* ---------- Outils ---------- */
@@ -498,7 +577,7 @@ const sample = (a, n) => shuffle(a).slice(0, n);
 const dayStr = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
 
 /* ---------- Données ---------- */
-const DEFAULT = { name: '', avatar: '🦉', stars: 0, stickers: [], stats: {}, daily: { date: '', streak: 0 },
+const DEFAULT = { name: '', avatar: '🦉', stars: 0, stickers: [], stats: {}, vstats: {}, mistakes: [], days: {}, owned: [], wear: {}, spent: 0, goal: null, daily: { date: '', streak: 0 },
   settings: { voice: true, sfx: true, limit: 0 }, time: { date: '', sec: 0 }, recent: {}, colorings: {}, colorDone: {} };
 let data;
 function migrateRate() { if (data.avatar === '🦄') data.avatar = '🦉'; if (!data.settings.rateV2) { data.settings.rate = Math.max(0.4, Math.round(((data.settings.rate || 0.82) - 0.17) * 100) / 100); data.settings.rateV2 = true; save(); }
@@ -680,7 +759,7 @@ const BRAVO = ['Bravo !', 'Super !', 'Génial !', 'Tu es trop forte !', 'Excelle
 const ENCORE = ['Presque ! Essaie encore.', 'Oups, regarde bien et réessaie.', 'Pas tout à fait, essaie encore.', 'Ce n’est pas grave, réessaie !', 'Prends ton temps et réessaie.'];
 
 /* ---------- Écrans ---------- */
-const SCREENS = ['setup', 'menu', 'game', 'end', 'album', 'draw', 'color', 'write', 'abc', 'jardin', 'gate', 'parent', 'pause'];
+const SCREENS = ['setup', 'menu', 'game', 'end', 'album', 'draw', 'color', 'write', 'abc', 'jardin', 'perso', 'gate', 'parent', 'pause'];
 let cur = 'menu';
 function show(id) {
   cur = id;
@@ -728,6 +807,9 @@ function renderMenu() {
     ? `<span class="ic">✅</span><span><b>Défi du jour réussi !</b><small>🔥 ${data.daily.streak} jour${data.daily.streak > 1 ? 's' : ''} d’affilée. Reviens demain !</small></span>`
     : `<span class="ic">🎯</span><span><b>Défi du jour</b><small>5 questions surprises et un cadeau à gagner${data.daily.streak ? ` (🔥 ${data.daily.streak})` : ''}</small></span>`;
   d.onclick = doneToday ? null : startDaily;
+  const wv = weakVariants(); $('rev').classList.toggle('hidden', !wv.length);
+  $('rev').innerHTML = `<span class="ic">🔁</span><span><b>Mes révisions</b><small>${wv.length} exercice${wv.length > 1 ? 's' : ''} à retravailler, pour devenir encore plus forte</small></span>`;
+  renderGoal(); renderAvatarSmall();
   const box = $('cats'); box.innerHTML = '';
   Object.entries(CATS).forEach(([cat, label]) => {
     const h = document.createElement('h3'); h.textContent = label; box.appendChild(h);
@@ -753,7 +835,7 @@ const level = () => stat(curGame()).level;
 
 function startGame(id) {
   if (timeUp()) return showPause();
-  state = { mode: 'game', id, round: 0, total: GAMES[id].rounds || 5, earned: 0, errors: 0, busy: false, token: 0 };
+  state = { mode: 'game', id, round: 0, total: GAMES[id].rounds || 5, earned: 0, errors: 0, busy: false, token: 0, startLevel: stat(id).level };
   show('game'); nextRound();
 }
 function startDaily() {
@@ -773,7 +855,7 @@ function nextRound() {
   state.busy = false; state.token++; kbHandler = null; mazeMove = null; lastEn = null;
   renderDots();
   $('stage').innerHTML = ''; $('opts').innerHTML = ''; $('opts').className = 'opts';
-  GAMES[curGame()].round(level());
+  state.roundErr = 0; runRoundFor(curGame());
 }
 function renderDots() {
   const d = $('dots'); d.innerHTML = '';
@@ -786,6 +868,7 @@ function win(msg, earn = 1) {
   state.earned += earn;
   data.stars += earn; refreshStars();
   stat(curGame()).ok++;
+  adaptAfterWin();
   state.round++;
   renderDots();
   const p = $('pop'); p.innerHTML = '<div>' + one('pop', ['⭐', '💖', '🌈', '🦄', '🌸', '👑', '🎉', '🦋'], 4) + '</div>';
@@ -793,16 +876,15 @@ function win(msg, earn = 1) {
   const tk = state.token;
   afterSpeech(() => { p.innerHTML = ''; if (tk === state.token) nextRound(); }, 1500);
 }
-function lose() {
-  state.errors++; stat(curGame()).ko++;
+function lose(okL, gotL) {
+  state.errors++; stat(curGame()).ko++; adaptAfterLose(okL, gotL);
   sKo(); say(one('encore', ENCORE, 2), false); save();
 }
 function endGame() {
   let extra = '';
   if (state.mode === 'game') {
     const s = stat(state.id); s.played++;
-    if (state.errors <= 1 && s.level < 3) { s.level++; extra = `<br>Tu passes au niveau ${s.level} ! 🚀`; }
-    else if (state.errors >= 6 && s.level > 1) { s.level--; }
+    if (s.level > (state.startLevel || 1)) extra = `<br>Tu es passée au niveau ${s.level} ! 🚀`;
   } else if (state.mode === 'daily') {
     const y = new Date(); y.setDate(y.getDate() - 1);
     data.daily.streak = data.daily.date === dayStr(y) ? data.daily.streak + 1 : 1;
@@ -821,12 +903,13 @@ function endGame() {
   $('endText').innerHTML = `Tu as gagné ${state.earned} étoile${state.earned > 1 ? 's' : ''} !${extra}`;
   $('endGift').innerHTML = gift + tro;
   $('again').classList.toggle('hidden', state.mode === 'daily');
-  if (state.mode === 'mix') $('again').classList.remove('hidden');
+  if (state.mode === 'mix' || state.mode === 'revision') $('again').classList.remove('hidden');
+  confetti();
   show('end');
   sOk(); say(`Bravo ${data.name} ! Tu as gagné ${state.earned} étoiles et un nouvel autocollant !`, false);
 }
 $('speak').onclick = () => { say(lastSay); if (lastEn) { const en = lastEn; afterSpeech(() => { if (lastEn === en) sayEn(en); }, 200, 9000); } };
-$('again').onclick = () => state.mode === 'mix' ? startMix() : startGame(state.id);
+$('again').onclick = () => state.mode === 'mix' ? startMix() : state.mode === 'revision' ? startRevision() : startGame(state.id);
 
 /* Boutons de réponse génériques : items = [{html, ok, aria, msg, cls}] */
 function choices(items, four = false) {
@@ -840,7 +923,7 @@ function choices(items, four = false) {
     b.onclick = () => {
       if (state.busy || b.classList.contains('non')) return;
       if (it.ok) { b.classList.add('oui'); win(it.msg); }
-      else { b.classList.add('non'); lose(); }
+      else { b.classList.add('non'); lose(optLabel(items.find(x => x.ok)), optLabel(it)); }
     };
     box.appendChild(b);
   });
@@ -851,7 +934,7 @@ function addCells(arr, cls) { const s = $('stage'); arr.forEach(e => { const c =
 /* ---------- Variété : chaque jeu a plusieurs façons de jouer, qui alternent ---------- */
 const variant = (key, n) => one('v-' + key, Array.from({ length: n }, (_, i) => i), 1);
 const say3 = (key, arr) => arr[variant(key, arr.length)];
-function runVariant(g, list, L) { const i = one('var-' + g, list.map((_, k) => k), list.length - 1); list[i](L); }
+function runVariant(g, list, L) { const i = one('var-' + g, list.map((_, k) => k), list.length - 1); state.variant = list[i].name; list[i](L); }
 function shake(b) { b.classList.remove('non'); void b.offsetWidth; b.classList.add('non'); setTimeout(() => b.classList.remove('non'), 450); }
 function findAll(items, msg) {
   const box = $('opts'); box.classList.add('find');
@@ -1427,7 +1510,7 @@ function typeWord(emoji, word, { hint = false, hidden = false, prompt, msg }) {
       boxes[pos].classList.add('cur'); glow();
     } else {
       const el = kb.querySelector(`.key[data-k="${k}"]`); if (el) shake(el);
-      state.errors++; stat(curGame()).ko++; sKo();
+      state.errors++; stat(curGame()).ko++; adaptAfterLose(target[pos], k); sKo();
       say(hidden && !hint ? 'Ce n’est pas cette lettre. Écoute bien et réessaie.' : `Non, cherche la lettre ${target[pos].toLowerCase()}.`, false);
     }
   }
@@ -1844,7 +1927,7 @@ function vMaze(L) {
   $('opts').appendChild(pad);
   setPrompt(`Aide ${P[2]} à trouver ${P[3]} ! Utilise les flèches, ou glisse ton doigt.`);
 }
-function roundMaze(L) { vMaze(L); }
+function roundMaze(L) { state.variant = 'vMaze'; vMaze(L); }
 
 /* ===== 20. Un peu d’anglais ===== */
 let enVoice = null, lastEn = null;
@@ -1923,6 +2006,172 @@ function openJardin() {
   say('Voici ton jardin ! Chaque partie terminée fait pousser tes fleurs.', false);
 }
 $('toJardin').onclick = openJardin;
+
+/* ===== Difficulté adaptative, suivi des erreurs, révisions ===== */
+function vkey() { const g = curGame(); return g + ':' + (state.variant || g); }
+function vstat() {
+  const k = vkey(), v = data.vstats[k] || (data.vstats[k] = { ok: 0, ko: 0, t: 0 });
+  if (v.ok + v.ko > 30) { v.ok = Math.round(v.ok / 2); v.ko = Math.round(v.ko / 2); }
+  v.t = Date.now(); return v;
+}
+function toast(t) {
+  const el = $('toast'); el.textContent = t; el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go');
+  clearTimeout(toast.tm); toast.tm = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+function confetti(n = 28) {
+  const box = $('confetti');
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span'); s.textContent = pick(['🎉', '⭐', '💖', '🌸', '✨', '🎈', '🦋']);
+    s.style.left = rand(100) + '%'; s.style.animationDelay = (rand(60) / 100) + 's'; s.style.fontSize = (1.2 + rand(12) / 10) + 'rem';
+    box.appendChild(s); setTimeout(() => s.remove(), 2600);
+  }
+}
+/* Après chaque question : la difficulté monte ou descend selon ses réussites et ses erreurs */
+function adaptAfterWin() {
+  const s = stat(curGame()), v = vstat(); v.ok++;
+  const today = dayStr(); data.days[today] = (data.days[today] || 0) + 1;
+  s.fails = 0;
+  if (!state.roundErr) s.streak = (s.streak || 0) + 1; else s.streak = 0;
+  const need = [3, 4, 0][s.level - 1];
+  if (need && s.streak >= need) { s.level++; s.streak = 0; toast(`⬆️ Niveau ${s.level} ! Ça devient plus difficile.`); confetti(18); tone([660, 880, 1175, 1568], 0.1); }
+}
+function adaptAfterLose(okLabel, gotLabel) {
+  state.roundErr = (state.roundErr || 0) + 1;
+  const s = stat(curGame()), v = vstat(); v.ko++;
+  s.streak = 0; s.fails = (s.fails || 0) + 1;
+  if (okLabel != null) { data.mistakes.push({ g: curGame(), v: state.variant || '', ok: String(okLabel), got: String(gotLabel), t: Date.now() }); if (data.mistakes.length > 400) data.mistakes.splice(0, data.mistakes.length - 400); }
+  if ((state.roundErr >= 3 || s.fails >= 5) && s.level > 1) { s.level--; s.fails = 0; state.roundErr = 0; toast('💪 On essaie un peu plus facile, tu vas y arriver !'); }
+}
+const optLabel = it => it ? (it.aria || String(it.html).replace(/<[^>]+>/g, '').trim() || '?') : '?';
+function weakVariants() {
+  return Object.entries(data.vstats).filter(([, v]) => v.ko >= 2 && v.ko / (v.ok + v.ko) >= 0.2)
+    .sort((a, b) => b[1].ko / (b[1].ok + b[1].ko) - a[1].ko / (a[1].ok + a[1].ko)).map(x => x[0]).filter(k => GAMES[k.split(':')[0]]);
+}
+function startRevision() {
+  if (timeUp()) return showPause();
+  const w = weakVariants().slice(0, 6); if (!w.length) return;
+  const seq = Array.from({ length: 6 }, (_, i) => w[i % w.length]);
+  state = { mode: 'revision', seq: seq.map(k => k.split(':')[0]), vseq: seq.map(k => k.split(':')[1]), round: 0, total: 6, earned: 0, errors: 0, busy: false, token: 0 };
+  show('game'); nextRound();
+}
+function runRoundFor(g) {
+  const vn = state.vseq && state.vseq[state.round];
+  if (vn && /^v[A-Z]\w+$/.test(vn)) { try { const fn = (0, eval)(vn); if (typeof fn === 'function') { state.variant = vn; fn(level()); return; } } catch (e) {} }
+  state.variant = ''; GAMES[g].round(level());
+}
+
+/* ===== Bilan pour les parents ===== */
+const VLABEL = {
+  vSuiteApres: 'Continuer une suite', vSuiteTrou: 'Trouver le trou dans une suite', vSuiteGrow: 'Suites qui grandissent', vSuiteVF: 'Repérer une erreur dans une suite',
+  vIntrus: 'Trouver l’intrus', vAssoc: 'Associer ce qui va ensemble', vMaisons: 'Classer par familles', vPaires: 'Mémoire des paires', vDisparu: 'Retrouver ce qui a disparu', vSimon: 'Retenir un ordre',
+  vOmbre: 'Reconnaître une ombre', vOmbreInv: 'Trouver la bonne ombre', vDiff: 'Trouver la différence', vForme: 'Reconnaître les formes', vFormeCount: 'Compter des formes', vFormeAll: 'Repérer toutes les formes', vCouleur: 'Nommer les couleurs',
+  vAsc: 'Ranger du plus petit au plus grand', vDesc: 'Ranger du plus grand au plus petit', vExtreme: 'Le plus grand, le plus petit', vCrayons: 'Long et court',
+  vCompte: 'Compter des objets', vPickN: 'Prendre le bon nombre', vGroupeNombre: 'Associer nombre et quantité', vSuiteNombres: 'Suites de nombres',
+  vPlusGroupes: 'Comparer des quantités', vPlusNombres: 'Comparer des nombres', vAutant: 'Trouver autant',
+  vAdd: 'Additions', vManque: 'Nombre manquant', vSous: 'Soustractions', vHistoire: 'Petits problèmes',
+  vImageLettre: 'Lettre → image', vLettreImage: 'Image → lettre', vTrouveLettres: 'Retrouver une lettre', vMajMin: 'Majuscules et minuscules',
+  vClap: 'Compter les syllabes', vRime: 'Les rimes', vLongMot: 'Mots longs et courts', vCopie: 'Copier un mot au clavier', vPremiere: 'Première lettre d’un mot', vDictee: 'Dictée de mots', vPrenom: 'Écrire son prénom',
+  vAlphaTrou: 'Lettre manquante de l’alphabet', vAlphaApres: 'Ordre de l’alphabet', vAlphaEcoute: 'Reconnaître une lettre entendue', vAlphaOrdre: 'Ranger les lettres', vVoyelles: 'Les voyelles',
+  vSyllEcoute: 'Reconnaître une syllabe entendue', vSyllAssemble: 'Assembler deux sons', vSyllLire: 'Lire une syllabe', vSonDebut: 'Même son au début', vSonLettre: 'Lettre du premier son',
+  vHeureLire: 'Lire l’heure', vHeureTrouve: 'Trouver une heure sur l’horloge', vJours: 'Les jours de la semaine', vMoment: 'Moments de la journée',
+  vOuEst: 'Sur, sous, gauche, droite', vPlace: 'Placer un objet', vRang: 'Gauche, milieu, droite', vEmoNom: 'Reconnaître une émotion', vEmoSit: 'Émotion dans une situation',
+  vCompte20: 'Compter jusqu’à 20', vPieces: 'Compter la monnaie', vPayer: 'Payer le bon prix', vNombre20: 'Reconnaître un nombre entendu', vMaze: 'Labyrinthes',
+  vEnCouleur: 'Anglais : couleurs', vEnAnimal: 'Anglais : animaux', vEnNombre: 'Anglais : nombres'
+};
+const vName = k => { const [g, v] = k.split(':'); return VLABEL[v] || (GAMES[g] ? GAMES[g].name : g); };
+function renderBilan() {
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push([['D', 'L', 'M', 'M', 'J', 'V', 'S'][d.getDay()], data.days[dayStr(d)] || 0]); }
+  const max = Math.max(5, ...days.map(x => x[1]));
+  $('bDays').innerHTML = days.map(([l, n]) => `<div class="bday"><div class="bbar" style="height:${Math.round(n / max * 60) + 4}px"></div><small>${l}</small><b>${n}</b></div>`).join('');
+  const rated = Object.entries(data.vstats).map(([k, v]) => [k, v.ok + v.ko, v.ok / Math.max(1, v.ok + v.ko)]).filter(x => x[1] >= 6 && GAMES[x[0].split(':')[0]]);
+  const fort = rated.filter(x => x[2] >= 0.85).sort((a, b) => b[2] - a[2] || b[1] - a[1]).slice(0, 4);
+  const faible = weakVariants().slice(0, 4);
+  $('bForts').innerHTML = fort.length ? fort.map(x => `<li>${vName(x[0])} <span>${Math.round(x[2] * 100)} %</span></li>`).join('') : '<li class="note">Pas encore assez de parties.</li>';
+  $('bFaibles').innerHTML = faible.length ? faible.map(k => { const v = data.vstats[k]; return `<li>${vName(k)} <span>${Math.round(v.ok / (v.ok + v.ko) * 100)} %</span></li>`; }).join('') : '<li class="note">Rien de particulier pour l’instant 👍</li>';
+  const pairs = {};
+  data.mistakes.filter(m => m.ok.length <= 4 && m.got.length <= 4 && m.ok !== '?' && m.got !== '?').forEach(m => { const k = [m.ok.toLowerCase(), m.got.toLowerCase()].sort().join(' ↔ '); pairs[k] = (pairs[k] || 0) + 1; });
+  const top = Object.entries(pairs).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('bConf').innerHTML = top.length ? top.map(([k, n]) => `<li>${k} <span>${n} fois</span></li>`).join('') : '<li class="note">Aucune confusion répétée.</li>';
+}
+
+/* ===== Sauvegarde des progrès ===== */
+function saveCode() { const d = Object.assign({}, data); delete d.recent; return 'PM1:' + btoa(unescape(encodeURIComponent(JSON.stringify(d)))); }
+$('pSaveCopy').onclick = async () => {
+  const c = saveCode(); $('pSaveCode').value = c;
+  try { await navigator.clipboard.writeText(c); $('pSaveNote').textContent = '✅ Code copié ! Collez-le dans une note ou un message pour le garder.'; }
+  catch (e) { $('pSaveCode').select(); $('pSaveNote').textContent = 'Le code est affiché ci-dessus : sélectionnez-le et copiez-le.'; }
+};
+$('pSaveFile').onclick = () => {
+  const blob = new Blob([saveCode()], { type: 'text/plain' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `petite-maline-${dayStr()}.txt`; document.body.appendChild(a); a.click(); a.remove();
+  $('pSaveNote').textContent = '💾 Fichier de sauvegarde créé.';
+};
+$('pRestore').onclick = () => {
+  const c = $('pSaveCode').value.trim();
+  try {
+    if (!c.startsWith('PM1:')) throw 0;
+    const d = JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))));
+    if (!confirm('Remplacer les progrès actuels par cette sauvegarde ?')) return;
+    localStorage.setItem('pm-data', JSON.stringify(d)); load(); migrateRate(); refreshStars(); $('pSaveNote').textContent = '✅ Progrès restaurés !'; openParent();
+  } catch (e) { $('pSaveNote').textContent = 'Ce code n’est pas valide. Vérifiez qu’il est complet.'; }
+};
+$('pSaveLoad').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { $('pSaveCode').value = t.trim(); $('pRestore').click(); }); };
+
+/* ===== Récompenses : personnage à décorer, objectif des parents ===== */
+const SHOP = [
+  ['h1', 'tete', '🎀', 'Nœud', 10], ['h2', 'tete', '🧢', 'Casquette', 15], ['h3', 'tete', '🎩', 'Chapeau', 25], ['h4', 'tete', '👑', 'Couronne', 40], ['h5', 'tete', '🌸', 'Fleur', 12],
+  ['y1', 'yeux', '👓', 'Lunettes', 15], ['y2', 'yeux', '🕶️', 'Lunettes de soleil', 20],
+  ['m1', 'main', '🎈', 'Ballon', 10], ['m2', 'main', '🍭', 'Sucette', 12], ['m3', 'main', '🪄', 'Baguette magique', 30], ['m4', 'main', '🧸', 'Nounours', 25], ['m5', 'main', '💐', 'Bouquet', 20],
+  ['f1', 'fond', '#FDE3EC', 'Fond rose', 8], ['f2', 'fond', '#E6DDFA', 'Fond lavande', 8], ['f3', 'fond', '#DDF3E8', 'Fond menthe', 8], ['f4', 'fond', '#FFF0C9', 'Fond soleil', 8], ['f5', 'fond', 'linear-gradient(135deg,#FDE3EC,#FFF0C9,#DDF3E8,#E6DDFA)', 'Fond arc-en-ciel', 30]
+];
+const wallet = () => data.stars - (data.spent || 0);
+function avatarHtml(big) {
+  const w = data.wear || {}, it = id => (SHOP.find(s => s[0] === id) || [])[2] || '';
+  const bg = w.fond ? it(w.fond) : '#FFFFFF';
+  return `<div class="av-wrap${big ? ' big' : ''}" style="background:${bg}"><span class="av-body">${data.avatar}</span>${w.tete ? `<span class="av-tete">${it(w.tete)}</span>` : ''}${w.yeux ? `<span class="av-yeux">${it(w.yeux)}</span>` : ''}${w.main ? `<span class="av-main">${it(w.main)}</span>` : ''}</div>`;
+}
+function openPerso() {
+  if (timeUp()) return showPause();
+  $('persoAv').innerHTML = avatarHtml(true);
+  $('persoWallet').textContent = `Tu as ${wallet()} étoile${wallet() > 1 ? 's' : ''} à dépenser.`;
+  const box = $('shop'); box.innerHTML = '';
+  SHOP.forEach(([id, slot, e, name, price]) => {
+    const owned = data.owned.includes(id), worn = (data.wear || {})[slot] === id;
+    const b = document.createElement('button'); b.className = 'shopi' + (worn ? ' worn' : '') + (!owned && wallet() < price ? ' cant' : '');
+    b.innerHTML = `<span class="si">${slot === 'fond' ? `<i style="background:${e}"></i>` : e}</span><small>${name}</small><b>${worn ? 'Porté ✓' : owned ? 'À toi' : price + ' ⭐'}</b>`;
+    b.onclick = () => {
+      if (!owned) {
+        if (wallet() < price) { sKo(); say(`Il te faut encore ${price - wallet()} étoiles. Continue à jouer !`, false); return; }
+        data.spent = (data.spent || 0) + price; data.owned.push(id); sOk(); confetti(14);
+      }
+      data.wear = data.wear || {};
+      data.wear[slot] = data.wear[slot] === id ? null : id;
+      sTap(); save(); openPerso(); renderAvatarSmall();
+    };
+    box.appendChild(b);
+  });
+  if (cur !== 'perso') { show('perso'); say('Voici ton personnage ! Achète des accessoires avec tes étoiles.', false); }
+}
+function renderAvatarSmall() { const w = data.wear || {}; $('hAvatar').innerHTML = avatarHtml(false); }
+$('toPerso').onclick = openPerso;
+function renderGoal() {
+  const g = data.goal, el = $('goalCard');
+  if (!g || !g.text) { el.classList.add('hidden'); return; }
+  const got = Math.max(0, data.stars - g.base), pct = Math.min(100, Math.round(got / g.target * 100));
+  el.classList.remove('hidden');
+  el.innerHTML = pct >= 100
+    ? `<b>🎉 Objectif atteint !</b><small>Demande ta récompense à papa ou maman : ${g.text}</small>`
+    : `<b>🎁 Ma récompense : ${g.text}</b><small>${got} ⭐ sur ${g.target}</small><div class="gbar"><i style="width:${pct}%"></i></div>`;
+  if (pct >= 100 && !g.done) { g.done = true; save(); setTimeout(() => confetti(40), 400); }
+}
+$('pGoalSave').onclick = () => {
+  const t = $('pGoalText').value.trim();
+  data.goal = t ? { text: t.slice(0, 60), target: +$('pGoalStars').value, base: data.stars, done: false } : null;
+  save(); $('pGoalNote').textContent = t ? '✅ Objectif enregistré, il s’affiche sur l’accueil.' : 'Objectif supprimé.';
+};
+
+$('rev').onclick = startRevision;
 
 /* ---------- Album ---------- */
 $('toAlbum').onclick = () => {
@@ -2196,7 +2445,8 @@ $('gateOk').onclick = () => {
 $('gateIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('gateOk').click(); });
 
 function openParent() {
-  offlineStatus();
+  offlineStatus(); renderBilan();
+  $('pGoalText').value = data.goal ? data.goal.text : ''; $('pGoalStars').value = String(data.goal ? data.goal.target : 100);
   $('pName').value = data.name;
   loadVoice(); if (!(data.settings.rate >= 0.4 && data.settings.rate <= 1)) data.settings.rate = 0.55;
   $('pRate').value = String(data.settings.rate); $('pRateLbl').textContent = rateLabel(data.settings.rate);

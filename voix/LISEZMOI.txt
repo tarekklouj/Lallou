@@ -1,0 +1,3 @@
+Voix de Petite Maline
+Voix : SIWIS French Speech Synthesis Database (Université d'Édimbourg), licence CC BY 4.0.
+Synthèse réalisée avec Piper (rhasspy). Chaque fichier .mp3 est une phrase de l'application ; index.json relie chaque phrase à son fichier.

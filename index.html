@@ -211,6 +211,30 @@ h3{font-size:1.2rem;margin:22px 0 10px;font-weight:600}
 .blist li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:2px solid var(--soft);font-size:1rem}
 .blist li span{font-weight:700;white-space:nowrap}
 
+/* Espace récompenses */
+.daily.recbtn{background:linear-gradient(120deg,#FFF0C9,#F9C6D8);box-shadow:0 6px 0 #EBCB8C}
+.tile.chest.ready .ic{animation:wob 1.6s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(0)}20%{transform:rotate(-10deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}}
+.chest-open{font-size:2.6rem;margin:16px auto;background:var(--card);border-radius:22px;padding:14px;box-shadow:0 5px 0 var(--shadow);display:inline-block;animation:pop .6s ease-out}
+.petzone{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:16px}
+.petbig{width:220px;height:220px;border-radius:50%;background:var(--card);box-shadow:0 8px 0 var(--shadow);line-height:1;display:grid;place-items:center}
+.petbig.wobble{animation:wob 2s ease-in-out infinite}
+.petbig.hop{animation:hop .45s ease-out}
+@keyframes hop{40%{transform:translateY(-22px) scale(1.05)}}
+.petlvl{font-size:1.3rem;font-weight:700}
+.petzone .gbar{width:min(260px,80vw)}
+.floaty{position:fixed;z-index:40;font-size:2.2rem;pointer-events:none;animation:up 1.2s ease-out forwards}
+@keyframes up{to{transform:translateY(-90px);opacity:0}}
+.tro small{display:block;font-weight:500;font-size:.78rem;margin-top:3px;opacity:.85}
+button.tro{font-family:inherit;color:inherit}
+.cert{background:#fff;border-radius:24px;padding:12px;margin:18px auto 0;max-width:480px;box-shadow:0 8px 0 var(--shadow);background-image:linear-gradient(135deg,#FDE3EC,#E6DDFA,#DDF3E8,#FFF0C9)}
+.cert-in{background:#fff;border-radius:16px;border:3px dashed #E79BB7;padding:22px 16px;text-align:center;color:#5B4A6B}
+.cert-ic{font-size:3.4rem}.cert-t{font-size:2.2rem;font-weight:700;color:#D9709A;letter-spacing:.04em}
+.cert-n{font-size:1.4rem;font-weight:700;margin:6px 0 10px}.cert-name{font-size:2rem;font-weight:700;color:#8C74CF;margin:4px 0}
+.cert-in p{margin:4px 0;font-size:1.05rem}.cert-owl{margin-top:12px;font-weight:600}
+.cert-btns{display:flex;gap:10px;justify-content:center;margin-top:14px}
+@media print{body *{visibility:hidden!important}.cert,.cert *{visibility:visible!important}.cert{position:fixed;top:20mm;left:0;right:0;box-shadow:none}.deco,.confetti{display:none}}
+
 /* Frise ABC */
 .abcGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
 .abcKey{background:var(--card);border-radius:18px;box-shadow:0 4px 0 var(--shadow);padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .1s}
@@ -344,10 +368,9 @@ th{font-weight:600}
       <button class="tile" style="--c:var(--pink)" id="toColor"><span class="ic">🖍️</span><span class="nm">Colorier</span><span class="lv">9 dessins</span></button>
       <button class="tile" style="--c:var(--orange)" id="toDraw"><span class="ic">🎨</span><span class="nm">Dessiner</span><span class="lv">Dessin libre</span></button>
       <button class="tile" style="--c:var(--blue)" id="toWrite"><span class="ic">✏️</span><span class="nm">Mon cahier</span><span class="lv">Écris ce que tu veux</span></button>
-      <button class="tile" style="--c:var(--pink)" id="toPerso"><span class="ic">👗</span><span class="nm">Mon personnage</span><span class="lv">Accessoires</span></button>
-      <button class="tile" style="--c:var(--green)" id="toJardin"><span class="ic">🌻</span><span class="nm">Mon jardin</span><span class="lv">Fleurs et trophées</span></button>
-      <button class="tile" style="--c:var(--gold)" id="toAlbum"><span class="ic">📒</span><span class="nm">Mon album</span><span class="lv" id="albumCount"></span></button>
     </div>
+    <h3>🏆 Mes récompenses</h3>
+    <button class="daily recbtn" id="toRecomp"><span class="ic">🏆</span><span><b>Mes récompenses</b><small id="recSmall"></small></span></button>
     <button class="parentLink" id="toGate">🔒 Espace parents</button>
   </section>
 
@@ -394,6 +417,56 @@ th{font-weight:600}
     <div class="canvasBox"><canvas id="cv"></canvas></div>
     <div class="palette" id="palette"></div>
     <div class="palette" id="tools"></div>
+  </section>
+
+  <!-- Récompenses -->
+  <section id="recomp" class="hidden">
+    <div class="bar">
+      <button class="round" data-home aria-label="Retour">🏠</button>
+      <div class="dtitle">Mes récompenses</div>
+      <div style="width:52px"></div>
+    </div>
+    <p class="sub center" id="recWallet"></p>
+    <div class="menu">
+      <button class="tile chest" style="--c:var(--gold)" id="toChest"><span class="ic">🎁</span><span class="nm">Coffre du jour</span><span class="lv" id="chestLv"></span></button>
+      <button class="tile" style="--c:var(--orange)" id="toPet"><span class="ic" id="petIc">🥚</span><span class="nm">Mon animal</span><span class="lv" id="petLv"></span></button>
+      <button class="tile" style="--c:var(--pink)" id="toPerso"><span class="ic">👗</span><span class="nm">Mon personnage</span><span class="lv">Accessoires</span></button>
+      <button class="tile" style="--c:var(--green)" id="toJardin"><span class="ic">🌻</span><span class="nm">Mon jardin</span><span class="lv">Fleurs et trophées</span></button>
+      <button class="tile" style="--c:var(--gold)" id="toAlbum"><span class="ic">📒</span><span class="nm">Mon album</span><span class="lv" id="albumCount"></span></button>
+      <button class="tile" style="--c:var(--violet)" id="toDiplomes"><span class="ic">📜</span><span class="nm">Mes diplômes</span><span class="lv" id="diploLv"></span></button>
+    </div>
+    <div id="chestOut" class="center"></div>
+    <h3>🎨 Couleurs de l’appli</h3>
+    <div class="shop" id="themes"></div>
+  </section>
+
+  <!-- Animal -->
+  <section id="pet" class="hidden">
+    <div class="bar">
+      <button class="round" data-home aria-label="Retour">🏠</button>
+      <div class="dtitle">Mon animal</div>
+      <div style="width:52px"></div>
+    </div>
+    <div class="petzone">
+      <button class="petbig" id="petBig" aria-label="Mon animal"></button>
+      <div class="petlvl" id="petLvl"></div>
+      <div class="gbar"><i id="petXp"></i></div>
+      <p class="sub center" id="petMsg"></p>
+      <p class="note center" id="petWallet"></p>
+    </div>
+    <div class="shop" id="petKinds"></div>
+    <div class="shop" id="petFood"></div>
+  </section>
+
+  <!-- Diplômes -->
+  <section id="diplomes" class="hidden">
+    <div class="bar">
+      <button class="round" data-home aria-label="Retour">🏠</button>
+      <div class="dtitle">Mes diplômes</div>
+      <div style="width:52px"></div>
+    </div>
+    <div class="trophies" id="diploList"></div>
+    <div id="diploma" class="hidden"></div>
   </section>
 
   <!-- Personnage -->
@@ -577,7 +650,7 @@ const sample = (a, n) => shuffle(a).slice(0, n);
 const dayStr = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
 
 /* ---------- Données ---------- */
-const DEFAULT = { name: '', avatar: '🦉', stars: 0, stickers: [], stats: {}, vstats: {}, mistakes: [], days: {}, owned: [], wear: {}, spent: 0, goal: null, daily: { date: '', streak: 0 },
+const DEFAULT = { name: '', avatar: '🦉', stars: 0, stickers: [], stats: {}, pet: null, diplomas: [], theme: 'rose', chest: '', vstats: {}, mistakes: [], days: {}, owned: [], wear: {}, spent: 0, goal: null, daily: { date: '', streak: 0 },
   settings: { voice: true, sfx: true, limit: 0 }, time: { date: '', sec: 0 }, recent: {}, colorings: {}, colorDone: {} };
 let data;
 function migrateRate() { if (data.avatar === '🦄') data.avatar = '🦉'; if (!data.settings.rateV2) { data.settings.rate = Math.max(0.4, Math.round(((data.settings.rate || 0.82) - 0.17) * 100) / 100); data.settings.rateV2 = true; save(); }
@@ -652,7 +725,7 @@ function stripName(p) {
 function audioKey(p) { return stripName(p).toLowerCase().replace(/[’']/g, "'").replace(/[\s.!?…,:;]+$/g, '').replace(/^[\s,]+/, '').trim(); }
 let CLIPS = null, aud = null, clipQueue = [], audioBusy = false, audioUnlocked = false;
 const SILENCE = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAykAWlpaWlpaWlpaWlpaWlpaWnt7e3t7e3t7e3t7e3t7e3t7nJycnJycnJycnJycnJycnL29vb29vb29vb29vb29vb293t7e3t7e3t7e3t7e3t7e3t7/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCowAAAAAAAAMpso+sIAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=';
-try { fetch('voix/index.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.c) { CLIPS = j; try { fillVoiceList(); } catch (e) {} } }).catch(() => {}); } catch (e) {}
+try { fetch('voix2/index.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.c) { CLIPS = j; try { fillVoiceList(); } catch (e) {} } }).catch(() => {}); } catch (e) {}
 function useClips() { return !!CLIPS && (!data.settings.voiceName || data.settings.voiceName === '__pm'); }
 function getAud() {
   if (!aud) { aud = new Audio(); aud.preload = 'auto'; try { aud.preservesPitch = true; aud.webkitPreservesPitch = true; } catch (e) {} }
@@ -674,7 +747,7 @@ let playId = 0;
 const clipCache = new Map();
 function clipUrl(f) {
   if (clipCache.has(f)) return Promise.resolve(clipCache.get(f));
-  return fetch('voix/' + f + '.mp3').then(r => { if (!r.ok) throw new Error('clip'); return r.blob(); }).then(b => {
+  return fetch('voix2/' + f + '.mp3').then(r => { if (!r.ok) throw new Error('clip'); return r.blob(); }).then(b => {
     const u = URL.createObjectURL(b); clipCache.set(f, u);
     if (clipCache.size > 80) { const k = clipCache.keys().next().value; URL.revokeObjectURL(clipCache.get(k)); clipCache.delete(k); }
     return u;
@@ -688,7 +761,7 @@ function playClips(files, fallbackText) {
     if (!audioBusy || my !== playId) return;
     if (!clipQueue.length) { audioBusy = false; speakEnd = Date.now(); return; }
     const f = clipQueue.shift();
-    a.onended = () => setTimeout(next, 160);
+    a.onended = () => setTimeout(next, 130);
     a.onerror = fail;
     clipUrl(f).then(u => {
       if (!audioBusy || my !== playId) return;
@@ -759,7 +832,7 @@ const BRAVO = ['Bravo !', 'Super !', 'Génial !', 'Tu es trop forte !', 'Excelle
 const ENCORE = ['Presque ! Essaie encore.', 'Oups, regarde bien et réessaie.', 'Pas tout à fait, essaie encore.', 'Ce n’est pas grave, réessaie !', 'Prends ton temps et réessaie.'];
 
 /* ---------- Écrans ---------- */
-const SCREENS = ['setup', 'menu', 'game', 'end', 'album', 'draw', 'color', 'write', 'abc', 'jardin', 'perso', 'gate', 'parent', 'pause'];
+const SCREENS = ['setup', 'menu', 'game', 'end', 'album', 'draw', 'color', 'write', 'abc', 'jardin', 'perso', 'recomp', 'pet', 'diplomes', 'gate', 'parent', 'pause'];
 let cur = 'menu';
 function show(id) {
   cur = id;
@@ -809,6 +882,7 @@ function renderMenu() {
   const wv = weakVariants(); $('rev').classList.toggle('hidden', !wv.length);
   $('rev').innerHTML = `<span class="ic">🔁</span><span><b>Mes révisions</b><small>${wv.length} exercice${wv.length > 1 ? 's' : ''} à retravailler, pour devenir encore plus forte</small></span>`;
   renderGoal(); renderAvatarSmall();
+  $('recSmall').textContent = `${wallet()} ⭐ à dépenser` + (data.chest !== dayStr() ? ', et ton coffre du jour t’attend 🎁' : '');
   const box = $('cats'); box.innerHTML = '';
   Object.entries(CATS).forEach(([cat, label]) => {
     const h = document.createElement('h3'); h.textContent = label; box.appendChild(h);
@@ -884,6 +958,7 @@ function endGame() {
   if (state.mode === 'game') {
     const s = stat(state.id); s.played++;
     if (s.level > (state.startLevel || 1)) extra = `<br>Tu es passée au niveau ${s.level} ! 🚀`;
+    if (!state.errors && state.total >= 3) { data.stars += 2; state.earned += 2; refreshStars(); extra += '<br>✨ Partie parfaite : 2 étoiles en bonus !'; }
   } else if (state.mode === 'daily') {
     const y = new Date(); y.setDate(y.getDate() - 1);
     data.daily.streak = data.daily.date === dayStr(y) ? data.daily.streak + 1 : 1;
@@ -897,10 +972,12 @@ function endGame() {
     gift = `<span>${st}</span>Nouvel autocollant pour ton album !`;
   } else gift = `<span>🏆</span>Ton album est complet, bravo !`;
   data.growth = (data.growth || 0) + 1;
+  if (data.pet && data.pet.kind) data.pet.xp += 2;
+  const dip = checkDiplomas().map(x => `<div class="newtro">📜 Nouveau diplôme : ${x[1]} !</div>`).join('');
   const tro = checkTrophies().map(t => `<div class="newtro">🏆 Nouveau trophée : ${t[1]} ${t[2]}</div>`).join('');
   save();
   $('endText').innerHTML = `Tu as gagné ${state.earned} étoile${state.earned > 1 ? 's' : ''} !${extra}`;
-  $('endGift').innerHTML = gift + tro;
+  $('endGift').innerHTML = gift + tro + dip;
   $('again').classList.toggle('hidden', state.mode === 'daily');
   if (state.mode === 'mix' || state.mode === 'revision') $('again').classList.remove('hidden');
   confetti();
@@ -2172,6 +2249,147 @@ $('pGoalSave').onclick = () => {
 
 $('rev').onclick = startRevision;
 
+/* ===== Mes récompenses : animal, diplômes, coffre du jour, thèmes ===== */
+const PET_KINDS = [['🐱', 'un chaton'], ['🐶', 'un chiot'], ['🐰', 'un lapin'], ['🦊', 'un renard'], ['🐼', 'un panda'], ['🐧', 'un pingouin']];
+const FOOD = [['🍎', 'Pomme', 2, 3], ['🥕', 'Carotte', 2, 3], ['🍓', 'Fraise', 3, 4], ['🍪', 'Biscuit', 3, 5], ['🧁', 'Gâteau', 5, 8]];
+const petLevel = xp => Math.min(10, Math.floor(Math.sqrt(xp / 4)) + 1);
+const petNeed = lv => 4 * lv * lv;
+function ensurePet() { if (!data.pet) data.pet = { start: data.growth || 0, kind: null, xp: 0, fed: '' }; return data.pet; }
+function floatEmoji(e, el) {
+  const r = el.getBoundingClientRect(), s = document.createElement('span'); s.className = 'floaty'; s.textContent = e;
+  s.style.left = (r.left + r.width / 2 + rand(60) - 30) + 'px'; s.style.top = (r.top + r.height / 3) + 'px';
+  document.body.appendChild(s); setTimeout(() => s.remove(), 1200);
+}
+function openPet() {
+  if (timeUp()) return showPause();
+  const p = ensurePet(), left = Math.max(0, p.start + 5 - (data.growth || 0)), big = $('petBig');
+  $('petKinds').innerHTML = ''; $('petFood').innerHTML = '';
+  if (!p.kind && left > 0) {
+    big.textContent = '🥚'; big.style.fontSize = '7rem'; big.classList.add('wobble');
+    $('petLvl').textContent = 'Un œuf mystère…'; $('petXp').style.width = Math.round((5 - left) / 5 * 100) + '%';
+    $('petMsg').textContent = `Termine encore ${left} partie${left > 1 ? 's' : ''} pour que l’œuf éclose !`;
+  } else if (!p.kind) {
+    big.textContent = '🐣'; big.style.fontSize = '7rem'; big.classList.remove('wobble');
+    $('petLvl').textContent = 'L’œuf a éclos !'; $('petXp').style.width = '100%'; $('petMsg').textContent = 'Choisis ton animal :';
+    PET_KINDS.forEach(k => {
+      const b = document.createElement('button'); b.className = 'shopi';
+      b.innerHTML = `<span class="si">${k[0]}</span><small>${cap(k[1].replace(/^un /, ''))}</small>`;
+      b.onclick = () => { p.kind = k[0]; p.xp = 0; save(); confetti(); say(`Bravo ! Voici ${k[1]} rien que pour toi !`, false); openPet(); };
+      $('petKinds').appendChild(b);
+    });
+  } else {
+    const lv = petLevel(p.xp), a = petNeed(lv - 1), z = petNeed(lv);
+    big.textContent = p.kind; big.style.fontSize = (3.6 + lv * 0.45) + 'rem'; big.classList.remove('wobble');
+    $('petLvl').textContent = lv >= 10 ? 'Niveau 10 : il est tout grand !' : `Niveau ${lv}`;
+    $('petXp').style.width = lv >= 10 ? '100%' : Math.round((p.xp - a) / (z - a) * 100) + '%';
+    $('petMsg').textContent = p.fed === dayStr() ? 'Il est tout content ! Touche-le pour lui faire un câlin.' : 'Il a un petit creux. Donne-lui à manger avec tes étoiles !';
+    FOOD.forEach(f => {
+      const b = document.createElement('button'); b.className = 'shopi' + (wallet() < f[2] ? ' cant' : '');
+      b.innerHTML = `<span class="si">${f[0]}</span><small>${f[1]}</small><b>${f[2]} ⭐</b>`;
+      b.onclick = () => {
+        if (wallet() < f[2]) { sKo(); say(`Il te faut encore ${f[2] - wallet()} étoiles. Continue à jouer !`, false); return; }
+        data.spent = (data.spent || 0) + f[2]; floatEmoji(f[0], big);
+        const before = petLevel(p.xp); p.xp += f[3]; p.fed = dayStr(); save(); sOk();
+        if (petLevel(p.xp) > before) { confetti(); say('Il a grandi ! Il passe au niveau supérieur !', false); }
+        else say(one('miam', ['Miam, c’est délicieux !', 'Merci, il adore ça !', 'Miam miam !'], 1), false);
+        openPet();
+      };
+      $('petFood').appendChild(b);
+    });
+  }
+  $('petWallet').textContent = `Tu as ${wallet()} étoile${wallet() > 1 ? 's' : ''} à dépenser.`;
+  if (cur !== 'pet') { show('pet'); say(p.kind ? 'Voici ton animal ! Donne-lui à manger et fais-lui des câlins.' : 'Voici ton œuf mystère ! Joue pour le faire éclore.', false); }
+}
+$('petBig').onclick = () => {
+  const p = ensurePet(), big = $('petBig');
+  big.classList.remove('hop'); void big.offsetWidth; big.classList.add('hop');
+  floatEmoji(p.kind ? '💖' : '✨', big); tone([880, 1175], 0.08);
+  if (p.kind) say(one('calin', ['Il adore les câlins !', 'Il te fait un bisou !', 'Il est trop content !'], 1), false);
+};
+
+const DIPLOMAS = [
+  ['cReflechir', 'Championne de la réflexion', '🧠', () => catDone('Réfléchir')], ['cObserver', 'Championne de l’observation', '👀', () => catDone('Observer')],
+  ['cCompter', 'Championne des nombres', '🔢', () => catDone('Compter')], ['cLire', 'Championne de la lecture', '📖', () => catDone('Lire')],
+  ['cDecouvrir', 'Grande exploratrice', '🌍', () => catDone('Découvrir')], ['s100', 'Diplôme des 100 étoiles', '⭐', d => d.stars >= 100],
+  ['s500', 'Diplôme des 500 étoiles', '🌟', d => d.stars >= 500], ['g30', 'Diplôme des 30 parties', '🏅', d => (d.growth || 0) >= 30]
+];
+const DIPLO_HOW = { cReflechir: 'Niveau 3 dans tous les jeux « Réfléchir »', cObserver: 'Niveau 3 dans tous les jeux « Observer »', cCompter: 'Niveau 3 dans tous les jeux « Compter »', cLire: 'Niveau 3 dans tous les jeux « Lire et écrire »', cDecouvrir: 'Niveau 3 dans tous les jeux « Découvrir »', s100: 'Gagner 100 étoiles', s500: 'Gagner 500 étoiles', g30: 'Terminer 30 parties' };
+function catDone(c) { const ids = gameIds().filter(k => GAMES[k].cat === c); return ids.length > 0 && ids.every(k => (data.stats[k] || {}).level === 3); }
+function checkDiplomas() {
+  data.diplomas = data.diplomas || [];
+  const nw = DIPLOMAS.filter(x => !data.diplomas.some(y => y.id === x[0]) && x[3](data));
+  nw.forEach(x => data.diplomas.push({ id: x[0], date: dayStr() }));
+  return nw;
+}
+function openDiplomes() {
+  if (timeUp()) return showPause();
+  checkDiplomas(); save();
+  const box = $('diploList'); box.innerHTML = ''; $('diploma').classList.add('hidden');
+  DIPLOMAS.forEach(x => {
+    const got = (data.diplomas || []).find(y => y.id === x[0]);
+    const b = document.createElement('button'); b.className = 'tro' + (got ? '' : ' lock');
+    b.innerHTML = `<span>${got ? x[2] : '🔒'}</span>${x[1]}<small>${got ? 'Touche pour voir' : DIPLO_HOW[x[0]]}</small>`;
+    if (got) b.onclick = () => showDiploma(x, got.date);
+    box.appendChild(b);
+  });
+  show('diplomes'); say('Voici tes diplômes ! Gagne-les en devenant très forte dans chaque rubrique.', false);
+}
+function showDiploma(x, date) {
+  const [y, m, d] = date.split('-'), name = data.name && data.name !== 'ma championne' ? data.name : 'Petite Maline';
+  $('diploma').innerHTML = `<div class="cert"><div class="cert-in"><div class="cert-ic">${x[2]}</div><div class="cert-t">Diplôme</div><div class="cert-n">${x[1]}</div><p>décerné à</p><div class="cert-name"></div><p>le ${d}/${m}/${y}</p><div class="cert-owl">🦉 Petite Maline</div></div></div>
+  <div class="cert-btns"><button class="btn small" id="certPrint">🖨️ Imprimer</button><button class="btn ghost small" id="certClose">Fermer</button></div>`;
+  $('diploma').querySelector('.cert-name').textContent = name;
+  $('diploma').classList.remove('hidden'); confetti(20);
+  $('certPrint').onclick = () => window.print();
+  $('certClose').onclick = () => $('diploma').classList.add('hidden');
+  say(`Félicitations ! ${x[1]} !`, false);
+  $('diploma').scrollIntoView({ behavior: 'smooth' });
+}
+
+const THEMES = [['rose', 'Bonbon', '#FFF7F2', '#FDF0F5', '#EEDDE8', 0], ['ocean', 'Océan', '#F1F8FC', '#E4F1FA', '#D0E3F1', 20], ['foret', 'Forêt', '#F3FAF4', '#E6F4E9', '#D2E8D7', 20], ['lavande', 'Lavande', '#F8F5FE', '#EEE8FB', '#DED5F3', 20], ['soleil', 'Soleil', '#FFFAEC', '#FFF2D3', '#F1E1B8', 20], ['etoiles', 'Ciel étoilé', '#EEF0FB', '#E2E5F7', '#CDD2EE', 35]];
+function applyTheme() {
+  const t = THEMES.find(x => x[0] === (data.theme || 'rose')) || THEMES[0], r = document.documentElement.style;
+  r.setProperty('--bg', t[2]); r.setProperty('--soft', t[3]); r.setProperty('--shadow', t[4]);
+  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = t[2];
+}
+function renderThemes() {
+  const box = $('themes'); box.innerHTML = '';
+  THEMES.forEach(t => {
+    const own = t[5] === 0 || data.owned.includes('t-' + t[0]), on = (data.theme || 'rose') === t[0];
+    const b = document.createElement('button'); b.className = 'shopi' + (on ? ' worn' : '') + (!own && wallet() < t[5] ? ' cant' : '');
+    b.innerHTML = `<span class="si"><i style="background:linear-gradient(135deg,${t[2]},${t[4]})"></i></span><small>${t[1]}</small><b>${on ? 'Choisi ✓' : own ? 'À toi' : t[5] + ' ⭐'}</b>`;
+    b.onclick = () => {
+      if (!own) { if (wallet() < t[5]) { sKo(); say(`Il te faut encore ${t[5] - wallet()} étoiles. Continue à jouer !`, false); return; } data.spent = (data.spent || 0) + t[5]; data.owned.push('t-' + t[0]); confetti(14); sOk(); }
+      data.theme = t[0]; save(); applyTheme(); sTap(); renderRecomp();
+    };
+    box.appendChild(b);
+  });
+}
+function openChest() {
+  if (data.chest === dayStr()) { toast('🎁 Le coffre est vide pour aujourd’hui. Reviens demain !'); say('Le coffre est vide pour aujourd’hui. Reviens demain !', false); return; }
+  data.chest = dayStr();
+  const left = STICKERS.filter(s => !data.stickers.includes(s));
+  let msg, html;
+  if (left.length && rand(4) === 0) { const st = pick(left); data.stickers.push(st); msg = 'Surprise ! Un nouvel autocollant pour ton album !'; html = st; }
+  else { const n = 2 + rand(4); data.stars += n; refreshStars(); msg = `Surprise ! Tu gagnes ${n} étoiles !`; html = '⭐'.repeat(n); }
+  save(); confetti(); sOk();
+  $('chestOut').innerHTML = `<div class="chest-open">${html}</div>`;
+  say(msg, false); renderRecomp();
+}
+function renderRecomp() {
+  const p = ensurePet(), w = wallet();
+  $('recWallet').textContent = `Tu as ${w} étoile${w > 1 ? 's' : ''} à dépenser.`;
+  $('chestLv').textContent = data.chest === dayStr() ? 'Reviens demain' : 'Prêt à ouvrir !';
+  $('toChest').classList.toggle('ready', data.chest !== dayStr());
+  $('petIc').textContent = p.kind || '🥚';
+  $('petLv').textContent = p.kind ? `Niveau ${petLevel(p.xp)}` : 'À faire éclore';
+  $('diploLv').textContent = `${(data.diplomas || []).length} sur ${DIPLOMAS.length}`;
+  $('albumCount').textContent = `${data.stickers.length} sur ${STICKERS.length}`;
+  renderThemes();
+}
+function openRecomp() { if (timeUp()) return showPause(); checkDiplomas(); $('chestOut').innerHTML = ''; renderRecomp(); show('recomp'); say('Voici tes récompenses ! Ouvre ton coffre du jour.', false); }
+$('toRecomp').onclick = openRecomp; $('toChest').onclick = openChest; $('toPet').onclick = openPet; $('toDiplomes').onclick = openDiplomes;
+
 /* ---------- Album ---------- */
 $('toAlbum').onclick = () => {
   const g = $('albumGrid'); g.innerHTML = '';
@@ -2511,19 +2729,19 @@ async function offlineStatus() {
     $('pOffline').disabled = true; return;
   }
   const files = [...new Set(Object.values(CLIPS.c))];
-  const have = (await (await caches.open('pm-voix')).keys()).filter(r => /\/voix\//.test(r.url)).length;
+  const have = (await (await caches.open('pm-voix2')).keys()).filter(r => /\/voix2\//.test(r.url)).length;
   $('pOffline').disabled = false;
   note.textContent = have >= files.length ? '✅ Toutes les voix sont enregistrées sur l’appareil : l’appli marche sans internet.' : `${have} voix sur ${files.length} déjà enregistrées sur l’appareil (environ 30 Mo en tout).`;
 }
 $('pOffline').onclick = async () => {
   if (!CLIPS) return;
   const files = [...new Set(Object.values(CLIPS.c))], note = $('pOfflineNote');
-  const cache = await caches.open('pm-voix');
+  const cache = await caches.open('pm-voix2');
   const have = new Set((await cache.keys()).map(r => r.url.split('/').pop()));
   const todo = files.filter(f => !have.has(f + '.mp3'));
   let done = files.length - todo.length;
   $('pOffline').disabled = true;
-  const worker = async () => { while (todo.length) { const f = todo.shift(); try { await fetch('voix/' + f + '.mp3'); } catch (e) {} done++; if (done % 20 === 0 || !todo.length) note.textContent = `Téléchargement… ${Math.round(done / files.length * 100)} %`; } };
+  const worker = async () => { while (todo.length) { const f = todo.shift(); try { await fetch('voix2/' + f + '.mp3'); } catch (e) {} done++; if (done % 20 === 0 || !todo.length) note.textContent = `Téléchargement… ${Math.round(done / files.length * 100)} %`; } };
   await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
   offlineStatus();
 };
@@ -2544,7 +2762,7 @@ function startup() {
   if (!data.name) { renderAvatars($('avSetup')); $('nameIn').value = ''; show('setup'); return; }
   goMenu();
 }
-load(); migrateRate(); loadVoice(); startup();
+load(); migrateRate(); applyTheme(); loadVoice(); startup();
 </script>
 </body>
 </html>

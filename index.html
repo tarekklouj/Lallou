@@ -243,6 +243,8 @@ button.tro{font-family:inherit;color:inherit}
 .galbig{display:block;width:100%;max-width:520px;margin:18px auto 0;border-radius:20px;box-shadow:0 8px 0 var(--shadow);background:#fff}
 #galView .cert-btns{flex-wrap:wrap}
 
+.round.back{display:grid;place-items:center;color:var(--ink)}
+
 /* Frise ABC */
 .abcGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
 .abcKey{background:var(--card);border-radius:18px;box-shadow:0 4px 0 var(--shadow);padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .1s}
@@ -797,6 +799,7 @@ function playClips(files, fallbackText) {
 }
 function say(t, remember = true) {
   if (remember) lastSay = t;
+  if (muteSay) return;
   if (!data.settings.voice) return;
   stopVoice();
   if (useClips()) {
@@ -858,13 +861,33 @@ const ENCORE = ['Presque ! Essaie encore.', 'Oups, regarde bien et réessaie.', 
 /* ---------- Écrans ---------- */
 const SCREENS = ['setup', 'menu', 'game', 'end', 'album', 'draw', 'color', 'write', 'abc', 'galerie', 'jardin', 'perso', 'recomp', 'pet', 'diplomes', 'gate', 'parent', 'pause'];
 let cur = 'menu';
+let navStack = [], navBack = false, muteSay = false;
 function show(id) {
+  if (id !== cur && !navBack) {
+    if (id === 'menu') navStack = [];
+    else if (cur && !['setup', 'pause', 'gate', 'end'].includes(cur)) { navStack.push(cur); if (navStack.length > 20) navStack.shift(); }
+  }
   cur = id;
   SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id));
   window.scrollTo(0, 0);
 }
 function goMenu() { hush(); if (timeUp()) return showPause(); renderMenu(); show('menu'); }
-document.querySelectorAll('[data-home]').forEach(b => b.onclick = goMenu);
+/* Flèche de retour : revient à l’écran précédent */
+const BACK_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function navQuiet(fn) { navBack = true; muteSay = true; try { fn(); } catch (e) {} setTimeout(() => { navBack = false; muteSay = false; }, 700); }
+function goBack() {
+  if (cur === 'color' && !$('colorWork').classList.contains('hidden')) { navQuiet(openColorGallery); return; }
+  if (cur === 'galerie' && !$('galView').classList.contains('hidden')) { $('galView').classList.add('hidden'); return; }
+  if (cur === 'diplomes' && !$('diploma').classList.contains('hidden')) { $('diploma').classList.add('hidden'); return; }
+  hush();
+  let prev;
+  do { prev = navStack.pop(); } while (prev && ['game', 'end', 'gate', 'setup', 'pause', cur].includes(prev));
+  const OPEN = { recomp: openRecomp, galerie: openGalerie, color: openColorGallery, jardin: openJardin, perso: openPerso, pet: openPet, diplomes: openDiplomes,
+    album: $('toAlbum').onclick, abc: openFrise, draw: $('toDraw').onclick, write: $('toWrite').onclick, parent: openParent };
+  if (!prev || prev === 'menu' || !OPEN[prev]) { navBack = true; goMenu(); setTimeout(() => { navBack = false; }, 50); return; }
+  navQuiet(OPEN[prev]);
+}
+document.querySelectorAll('[data-home]').forEach(b => { b.onclick = goBack; b.innerHTML = BACK_SVG; b.setAttribute('aria-label', 'Retour'); b.classList.add('back'); });
 
 /* ---------- Jeux ---------- */
 const GAMES = {
@@ -2806,7 +2829,7 @@ $('pReset').onclick = () => {
   if (!confirm('Effacer toutes les étoiles, autocollants, niveaux et le profil ?')) return;
   data = JSON.parse(JSON.stringify(DEFAULT)); save(); refreshStars(); startup();
 };
-$('parentBack').onclick = goMenu;
+$('parentBack').onclick = goBack; $('parentBack').innerHTML = BACK_SVG; $('parentBack').setAttribute('aria-label', 'Retour'); $('parentBack').classList.add('back');
 
 /* ---------- Installation et hors connexion ---------- */
 let installEvt = null;

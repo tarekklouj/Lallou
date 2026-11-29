@@ -235,6 +235,14 @@ button.tro{font-family:inherit;color:inherit}
 .cert-btns{display:flex;gap:10px;justify-content:center;margin-top:14px}
 @media print{body *{visibility:hidden!important}.cert,.cert *{visibility:visible!important}.cert{position:fixed;top:20mm;left:0;right:0;box-shadow:none}.deco,.confetti{display:none}}
 
+/* Galerie */
+.galgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.galitem{background:var(--card);border-radius:18px;padding:8px;box-shadow:0 5px 0 var(--shadow);display:flex;flex-direction:column;gap:4px}
+.galitem img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#fff}
+.galitem small{font-size:.85rem}
+.galbig{display:block;width:100%;max-width:520px;margin:18px auto 0;border-radius:20px;box-shadow:0 8px 0 var(--shadow);background:#fff}
+#galView .cert-btns{flex-wrap:wrap}
+
 /* Frise ABC */
 .abcGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
 .abcKey{background:var(--card);border-radius:18px;box-shadow:0 4px 0 var(--shadow);padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .1s}
@@ -368,6 +376,7 @@ th{font-weight:600}
       <button class="tile" style="--c:var(--pink)" id="toColor"><span class="ic">🖍️</span><span class="nm">Colorier</span><span class="lv">9 dessins</span></button>
       <button class="tile" style="--c:var(--orange)" id="toDraw"><span class="ic">🎨</span><span class="nm">Dessiner</span><span class="lv">Dessin libre</span></button>
       <button class="tile" style="--c:var(--blue)" id="toWrite"><span class="ic">✏️</span><span class="nm">Mon cahier</span><span class="lv">Écris ce que tu veux</span></button>
+      <button class="tile" style="--c:var(--violet)" id="toGalerie"><span class="ic">🖼️</span><span class="nm">Ma galerie</span><span class="lv">Mes dessins gardés</span></button>
     </div>
     <h3>🏆 Mes récompenses</h3>
     <button class="daily recbtn" id="toRecomp"><span class="ic">🏆</span><span><b>Mes récompenses</b><small id="recSmall"></small></span></button>
@@ -417,6 +426,7 @@ th{font-weight:600}
     <div class="canvasBox"><canvas id="cv"></canvas></div>
     <div class="palette" id="palette"></div>
     <div class="palette" id="tools"></div>
+    <button class="btn" id="saveDraw" style="margin-top:18px">💾 Garder mon dessin</button>
   </section>
 
   <!-- Récompenses -->
@@ -504,6 +514,19 @@ th{font-weight:600}
     <div class="abcGrid" id="abcGrid"></div>
   </section>
 
+  <!-- Galerie -->
+  <section id="galerie" class="hidden">
+    <div class="bar">
+      <button class="round" data-home aria-label="Retour">🏠</button>
+      <div class="dtitle">Ma galerie</div>
+      <div style="width:52px"></div>
+    </div>
+    <p class="sub center hidden" id="galEmpty">Ta galerie est vide. Dessine ou colorie, puis touche « 💾 Garder » !</p>
+    <div class="galgrid" id="galGrid"></div>
+    <div id="galView" class="hidden"></div>
+    <p class="note center" style="margin-top:16px">Les images sont gardées sur cet appareil (60 au maximum). « Enregistrer ou envoyer » permet de les mettre dans les photos ou de les partager.</p>
+  </section>
+
   <!-- Cahier -->
   <section id="write" class="hidden">
     <div class="bar">
@@ -530,6 +553,7 @@ th{font-weight:600}
       <div class="palette">
         <button class="btn ghost small" id="colorUndo">↩️ Annuler</button>
         <button class="btn ghost small" id="colorReset">🔄 Recommencer</button>
+        <button class="btn small" id="colorSave">💾 Garder</button>
       </div>
     </div>
   </section>
@@ -832,7 +856,7 @@ const BRAVO = ['Bravo !', 'Super !', 'Génial !', 'Tu es trop forte !', 'Excelle
 const ENCORE = ['Presque ! Essaie encore.', 'Oups, regarde bien et réessaie.', 'Pas tout à fait, essaie encore.', 'Ce n’est pas grave, réessaie !', 'Prends ton temps et réessaie.'];
 
 /* ---------- Écrans ---------- */
-const SCREENS = ['setup', 'menu', 'game', 'end', 'album', 'draw', 'color', 'write', 'abc', 'jardin', 'perso', 'recomp', 'pet', 'diplomes', 'gate', 'parent', 'pause'];
+const SCREENS = ['setup', 'menu', 'game', 'end', 'album', 'draw', 'color', 'write', 'abc', 'galerie', 'jardin', 'perso', 'recomp', 'pet', 'diplomes', 'gate', 'parent', 'pause'];
 let cur = 'menu';
 function show(id) {
   cur = id;
@@ -2389,6 +2413,76 @@ function renderRecomp() {
 }
 function openRecomp() { if (timeUp()) return showPause(); checkDiplomas(); $('chestOut').innerHTML = ''; renderRecomp(); show('recomp'); say('Voici tes récompenses ! Ouvre ton coffre du jour.', false); }
 $('toRecomp').onclick = openRecomp; $('toChest').onclick = openChest; $('toPet').onclick = openPet; $('toDiplomes').onclick = openDiplomes;
+
+/* ===== Ma galerie : dessins et coloriages gardés ===== */
+const GDB = {
+  db: null,
+  open() { return this.db ? Promise.resolve(this.db) : new Promise((res, rej) => { const r = indexedDB.open('pm-galerie', 1); r.onupgradeneeded = () => r.result.createObjectStore('img', { keyPath: 'id' }); r.onsuccess = () => { this.db = r.result; res(this.db); }; r.onerror = () => rej(r.error); }); },
+  tx(mode, fn) { return this.open().then(db => new Promise((res, rej) => { const t = db.transaction('img', mode), q = fn(t.objectStore('img')); t.oncomplete = () => res(q && 'result' in q ? q.result : undefined); t.onerror = () => rej(t.error); })); },
+  put(o) { return this.tx('readwrite', st => st.put(o)); },
+  all() { return this.tx('readonly', st => st.getAll()); },
+  del(id) { return this.tx('readwrite', st => st.delete(id)); }
+};
+async function keepImage(blob, type) {
+  try {
+    const list = (await GDB.all()).sort((a, b) => a.id - b.id);
+    while (list.length >= 60) { await GDB.del(list.shift().id); }
+    await GDB.put({ id: Date.now(), type, blob, date: dayStr() });
+    confetti(16); sOk(); toast('💾 Rangé dans ta galerie !');
+    say(type === 'dessin' ? 'Super ! Ton dessin est rangé dans ta galerie.' : 'Super ! Ton coloriage est rangé dans ta galerie.', false);
+  } catch (e) { toast('Oups, impossible de garder l’image sur cet appareil.'); }
+}
+$('saveDraw').onclick = () => { if (!cv) return; cv.toBlob(b => b && keepImage(b, 'dessin'), 'image/jpeg', 0.88); };
+$('colorSave').onclick = () => {
+  const svg = $('colorSvg').querySelector('svg'); if (!svg) return;
+  const xml = new XMLSerializer().serializeToString(svg), img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 900;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 900, 900); x.drawImage(img, 0, 0, 900, 900);
+    c.toBlob(b => b && keepImage(b, 'coloriage'), 'image/jpeg', 0.9);
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+};
+let galUrls = [];
+async function openGalerie() {
+  if (timeUp()) return showPause();
+  galUrls.forEach(u => URL.revokeObjectURL(u)); galUrls = [];
+  $('galView').classList.add('hidden');
+  let list = [];
+  try { list = (await GDB.all()).sort((a, b) => b.id - a.id); } catch (e) {}
+  const g = $('galGrid'); g.innerHTML = '';
+  $('galEmpty').classList.toggle('hidden', list.length > 0);
+  list.forEach(o => {
+    const u = URL.createObjectURL(o.blob); galUrls.push(u);
+    const b = document.createElement('button'); b.className = 'galitem'; b.setAttribute('aria-label', o.type === 'dessin' ? 'Mon dessin' : 'Mon coloriage');
+    b.innerHTML = `<img src="${u}" alt=""><small>${o.type === 'dessin' ? '🎨' : '🖍️'} ${o.date.split('-').reverse().join('/')}</small>`;
+    b.onclick = () => viewImage(o, u);
+    g.appendChild(b);
+  });
+  if (cur !== 'galerie') { show('galerie'); say(list.length ? 'Voici ta galerie ! Tous tes dessins sont rangés ici.' : 'Ta galerie est vide. Dessine quelque chose et garde-le !', false); }
+}
+function viewImage(o, u) {
+  const v = $('galView');
+  v.innerHTML = `<img src="${u}" alt="Mon dessin" class="galbig"><div class="cert-btns">
+    <button class="btn small" id="galShare">📤 Enregistrer ou envoyer</button>
+    ${o.type === 'dessin' ? '<button class="btn ghost small" id="galEdit">✏️ Continuer</button>' : ''}
+    <button class="btn ghost small" id="galDel">🗑️</button><button class="btn ghost small" id="galClose">Fermer</button></div>`;
+  v.classList.remove('hidden'); v.scrollIntoView({ behavior: 'smooth' });
+  $('galClose').onclick = () => v.classList.add('hidden');
+  $('galDel').onclick = async () => { if (!confirm('Supprimer cette image de la galerie ?')) return; await GDB.del(o.id); openGalerie(); };
+  $('galShare').onclick = async () => {
+    const file = new File([o.blob], `petite-maline-${o.type}-${o.date}.jpg`, { type: 'image/jpeg' });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Mon dessin' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  };
+  const ed = $('galEdit');
+  if (ed) ed.onclick = () => {
+    show('draw'); initDraw(); renderTools();
+    const img = new Image(); img.onload = () => { const w = +cv.dataset.w, h = +cv.dataset.h; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); const k = Math.min(w / img.width, h / img.height); ctx.drawImage(img, (w - img.width * k) / 2, (h - img.height * k) / 2, img.width * k, img.height * k); kbHandler = null; };
+    img.src = u;
+  };
+}
+$('toGalerie').onclick = openGalerie;
 
 /* ---------- Album ---------- */
 $('toAlbum').onclick = () => {

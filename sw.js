@@ -1,5 +1,5 @@
 /* Petite Maline : fonctionnement hors connexion */
-const CORE = 'pm-core-v3', VOIX = 'pm-voix2';
+const CORE = 'pm-core-v4', VOIX = 'pm-voix2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './voix2/index.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CORE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

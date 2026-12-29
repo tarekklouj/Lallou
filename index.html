@@ -245,6 +245,8 @@ button.tro{font-family:inherit;color:inherit}
 
 .round.back{display:grid;place-items:center;color:var(--ink)}
 
+.tens.ten{font-size:.95rem;letter-spacing:-1px;background:#E6F0FC}
+
 /* Frise ABC */
 .abcGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
 .abcKey{background:var(--card);border-radius:18px;box-shadow:0 4px 0 var(--shadow);padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .1s}
@@ -912,6 +914,7 @@ const GAMES = {
   syllabes: { name: 'Sons et syllabes',  icon: '🔡', cat: 'Lire',      color: 'var(--violet)', round: roundPhonics },
   heure:    { name: 'L’heure et les jours', icon: '🕐', cat: 'Découvrir', color: 'var(--blue)',  round: roundHeure },
   espace:   { name: 'Où est-il ?',       icon: '🧭', cat: 'Découvrir', color: 'var(--green)',  round: roundEspace },
+  devinettes: { name: 'Devinettes',      icon: '🤔', cat: 'Découvrir', color: 'var(--pink)',   round: roundDevinettes },
   emotions: { name: 'Les émotions',      icon: '😊', cat: 'Découvrir', color: 'var(--gold)',   round: roundEmotions },
   boutique: { name: 'La boutique',       icon: '🛒', cat: 'Compter',   color: 'var(--gold)',   round: roundBoutique },
   labyrinthe: { name: 'Labyrinthes',     icon: '🌀', cat: 'Réfléchir', color: 'var(--green)',  round: roundMaze, rounds: 3 },
@@ -980,7 +983,17 @@ function nextRound() {
   state.busy = false; state.token++; kbHandler = null; mazeMove = null; lastEn = null;
   renderDots();
   $('stage').innerHTML = ''; $('opts').innerHTML = ''; $('opts').className = 'opts';
-  state.roundErr = 0; runRoundFor(curGame());
+  state.roundErr = 0;
+  pruneSeen();
+  const seen = data.seenQ, today = dayNum(), g = curGame();
+  let sig = null; muteSay = true;
+  for (let t = 0; t < 15; t++) {
+    if (t) { state.token++; state.busy = false; kbHandler = null; mazeMove = null; $('stage').innerHTML = ''; $('opts').innerHTML = ''; $('opts').className = 'opts'; }
+    runRoundFor(g); sig = qSig();
+    if (!(sig in seen) || today - seen[sig] > 14) break;
+  }
+  muteSay = false; seen[sig] = today; save();
+  say(lastSay);
 }
 function renderDots() {
   const d = $('dots'); d.innerHTML = '';
@@ -1142,7 +1155,7 @@ function vSuiteVF(L) {
     { html: '👎', aria: 'Non, il y a une erreur', ok: !juste, msg: 'Bien vu ! Il y avait une erreur !' }
   ]);
 }
-function roundSuite(L) { runVariant('suite', [vSuiteApres, vSuiteTrou, vSuiteGrow, vSuiteVF, vSuiteNum], L); }
+function roundSuite(L) { runVariant('suite', [vSuiteApres, vSuiteTrou, vSuiteGrow, vSuiteVF, vSuiteNum, vAvantApres], L); }
 
 /* ===== 2. L’intrus ===== */
 const FAMILLES = {
@@ -1163,7 +1176,7 @@ function vIntrus(L) {
   setPrompt(say3('intrus', ['Trouve celui qui n’est pas de la même famille.', 'Un petit coquin s’est caché ! Lequel n’est pas comme les autres ?', 'Lequel n’a rien à faire ici ?']));
   choices(emo(shuffle([...group, odd]), odd), true);
 }
-const ASSOC = [['🐝', '🍯'], ['🐶', '🦴'], ['🔑', '🔒'], ['🐰', '🥕'], ['🌧️', '☂️'], ['🐄', '🥛'], ['🐔', '🥚'], ['🧦', '👟'], ['⚽', '🥅'], ['🐵', '🍌'], ['❄️', '⛄'], ['✏️', '📝'], ['🐟', '🎣'], ['🎂', '🕯️'], ['🌙', '🛏️'], ['🎨', '🖌️']];
+const ASSOC = [['🍼', '👶'], ['🚗', '⛽'], ['📬', '✉️'], ['☀️', '🕶️'], ['🛁', '🧼'], ['⚾', '🧤'], ['🐿️', '🌰'], ['🐼', '🎋'], ['🍝', '🍴'], ['🔦', '🔋'], ['🏠', '🔑'], ['🐝', '🍯'], ['🐶', '🦴'], ['🔑', '🔒'], ['🐰', '🥕'], ['🌧️', '☂️'], ['🐄', '🥛'], ['🐔', '🥚'], ['🧦', '👟'], ['⚽', '🥅'], ['🐵', '🍌'], ['❄️', '⛄'], ['✏️', '📝'], ['🐟', '🎣'], ['🎂', '🕯️'], ['🌙', '🛏️'], ['🎨', '🖌️']];
 function vAssoc(L) {
   const p = one('assoc', ASSOC);
   const others = sample(ASSOC.filter(x => x !== p).map(x => x[1]), L >= 3 ? 3 : 2);
@@ -1194,7 +1207,7 @@ function vMaisons(L) {
     $('opts').appendChild(b);
   });
 }
-function roundIntrus(L) { runVariant('intrus', [vIntrus, vAssoc, vMaisons, vIntrusProp], L); }
+function roundIntrus(L) { runVariant('intrus', [vIntrus, vAssoc, vMaisons, vIntrusProp, vAnalogie, vCategorie], L); }
 
 /* ===== 3. Mémoire ===== */
 const MEMO_POOL = ['🦄', '🐱', '🐰', '🦋', '🐼', '🧁', '🌈', '🍓', '👑', '🎀', '🌸', '🐬', '🍭', '🐞', '🦊', '🌻', '🐧', '🍩'];
@@ -1266,7 +1279,7 @@ function vSimon(L) {
 function roundMemo(L) { runVariant('memo', [vPaires, vDisparu, vSimon, vFlash], L); }
 
 /* ===== 4. Les ombres ===== */
-const OMBRE_POOL = ['🐘', '🦒', '🐢', '🦋', '🐌', '🦀', '🐇', '🐓', '🌵', '🎸', '✂️', '☂️', '🚲', '🦕', '🐙', '🔑', '🍄', '🐳', '🦄', '🎠', '🦩', '🐿️', '🦔', '🏰', '🚁', '🍐'];
+const OMBRE_POOL = ['🦘', '🐪', '🦜', '🐬', '🦖', '⛵', '🎺', '🚀', '🦞', '🐎', '🪁', '🛴', '🐘', '🦒', '🐢', '🦋', '🐌', '🦀', '🐇', '🐓', '🌵', '🎸', '✂️', '☂️', '🚲', '🦕', '🐙', '🔑', '🍄', '🐳', '🦄', '🎠', '🦩', '🐿️', '🦔', '🏰', '🚁', '🍐'];
 function vOmbre(L) {
   const t = one('ombre', OMBRE_POOL), list = [t, ...sample(OMBRE_POOL.filter(x => x !== t), L >= 3 ? 3 : 2)];
   addCells([t], 'shadow');
@@ -1279,8 +1292,8 @@ function vOmbreInv(L) {
   setPrompt(say3('ombreI', ['Trouve sa bonne ombre !', 'Quelle ombre est la sienne ?']));
   choices(shuffle(list).map(e => ({ html: `<span class="sh">${e}</span>`, aria: 'Ombre', ok: e === t })), true);
 }
-const DIFF_EASY = [['🍎', '🍐'], ['🐱', '🐶'], ['⭐', '🌙'], ['🌸', '🌻'], ['🐟', '🐢'], ['🎈', '🍭'], ['🐰', '🐻'], ['🍓', '🍒']];
-const DIFF_HARD = [['🍎', '🍏'], ['⭐', '🌟'], ['🌸', '🌺'], ['🐟', '🐠'], ['😀', '😃'], ['🐱', '😺'], ['❤️', '🧡'], ['🐻', '🐨'], ['🌷', '🌹'], ['🐶', '🐕']];
+const DIFF_EASY = [['🚗', '🚌'], ['🍌', '🍋'], ['⚽', '🏀'], ['🐸', '🐢'], ['🍎', '🍐'], ['🐱', '🐶'], ['⭐', '🌙'], ['🌸', '🌻'], ['🐟', '🐢'], ['🎈', '🍭'], ['🐰', '🐻'], ['🍓', '🍒']];
+const DIFF_HARD = [['🚗', '🚙'], ['☁️', '⛅'], ['🌑', '🌚'], ['🏀', '🏐'], ['🍎', '🍏'], ['⭐', '🌟'], ['🌸', '🌺'], ['🐟', '🐠'], ['😀', '😃'], ['🐱', '😺'], ['❤️', '🧡'], ['🐻', '🐨'], ['🌷', '🌹'], ['🐶', '🐕']];
 function vDiff(L) {
   const p = one('diff' + (L === 1 ? 1 : 2), L === 1 ? DIFF_EASY : DIFF_HARD);
   const [a, b] = rand(2) ? p : [p[1], p[0]];
@@ -1434,7 +1447,7 @@ function vSuiteNombres(L) {
   setPrompt(step === -1 ? 'On compte à l’envers ! Quel nombre manque ?' : step === 2 ? 'On saute de 2 en 2 ! Quel nombre manque ?' : 'Quel nombre manque ?');
   choices(near(ans, 3, 20).map(v => ({ html: String(v), cls: 'num', ok: v === ans, msg: `Bravo ! C’était ${ans} !` })));
 }
-function roundCompte(L) { runVariant('compte', [vCompte, vPickN, vGroupeNombre, vSuiteNombres], L); }
+function roundCompte(L) { runVariant('compte', [vCompte, vPickN, vGroupeNombre, vSuiteNombres, vDizaines], L); }
 
 /* ===== 8. Le plus, le moins ===== */
 const PLUS_POOL = ['🍭', '🌸', '🐣', '🍓', '⭐', '🎈', '🍒', '🐞', '💎', '🍪'];
@@ -1544,7 +1557,7 @@ const MOTS = [
   ['🦕', 'di-no-saure', 3], ['☂️', 'pa-ra-pluie', 3], ['📱', 'té-lé-phone', 3],
   ['💻', 'or-di-na-teur', 4], ['🚁', 'hé-li-cop-tère', 4]
 ];
-const RIMES = [
+const RIMES = [[['🍴', 'fourchette'], ['🧦', 'chaussette'], ['🎺', 'trompette']], [['🐸', 'grenouille'], ['🎃', 'citrouille']], [['🦆', 'canard'], ['🦊', 'renard']], 
   [['🐱', 'chat'], ['🐀', 'rat']], [['🐰', 'lapin'], ['🎄', 'sapin'], ['🐬', 'dauphin'], ['🍞', 'pain']],
   [['✈️', 'avion'], ['🦁', 'lion'], ['🐷', 'cochon'], ['🎈', 'ballon'], ['🐟', 'poisson']],
   [['☀️', 'soleil'], ['🐝', 'abeille']], [['🏍️', 'moto'], ['🚲', 'vélo'], ['⛵', 'bateau'], ['🎂', 'gâteau']],
@@ -1571,7 +1584,7 @@ function vRime(L) {
   setPrompt(`Qu’est-ce qui rime avec ${t[1]} ? Écoute bien. ${order.map(o => o[1]).join('. ')}.`);
   choices(order.map(o => ({ html: o[0], aria: o[1], ok: o === r, msg: `Bravo ! ${t[1]}, ${r[1]}, ça rime !` })), order.length === 4);
 }
-function roundSyllabes(L) { runVariant('sons', [vClap, vRime, vLongMot], L); }
+function roundSyllabes(L) { runVariant('sons', [vClap, vRime, vLongMot, vSyllManque], L); }
 
 $('mix').onclick = startMix;
 
@@ -1616,7 +1629,7 @@ document.addEventListener('keydown', e => {
   if (el) { el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 150); }
   kbHandler(k);
 });
-const MOTS_ECRIRE = [
+const MOTS_ECRIRE = [['🐶', 'chien'], ['🦊', 'renard'], ['🐷', 'cochon'], ['🐭', 'souris'], ['🐝', 'abeille'], ['🦉', 'hibou'], ['🍌', 'banane'], ['🍊', 'orange'], ['🎂', 'gâteau'], ['🌳', 'arbre'], ['🔥', 'feu'], ['👑', 'reine'], ['🐔', 'poule'], ['🦓', 'zèbre'], ['🐑', 'mouton'], ['🎹', 'piano'], ['☁️', 'nuage'], ['🍋', 'citron'], ['🥕', 'carotte'], ['🐍', 'serpent'], ['🦒', 'girafe'], ['🌻', 'fleur'], ['📕', 'livre'], ['🚀', 'fusée'], ['🐌', 'escargot'], ['🍪', 'biscuit'], ['🦀', 'crabe'], ['🐧', 'pingouin'], ['🍦', 'glace'], ['🎩', 'chapeau'], ['🐴', 'cheval'], ['🧦', 'chaussette'], 
   ['🐱', 'chat'], ['🐀', 'rat'], ['🚌', 'bus'], ['🐻', 'ours'], ['🌙', 'lune'], ['🥛', 'lait'], ['🌹', 'rose'], ['👃', 'nez'],
   ['🦁', 'lion'], ['🐺', 'loup'], ['🚲', 'vélo'], ['🏍️', 'moto'], ['🥝', 'kiwi'], ['🧚', 'fée'], ['🤴', 'roi'], ['🍞', 'pain'],
   ['🍎', 'pomme'], ['🐄', 'vache'], ['🐰', 'lapin'], ['🤖', 'robot'], ['🍓', 'fraise'], ['🐢', 'tortue'], ['☀️', 'soleil'],
@@ -1933,6 +1946,132 @@ function vLireMot(L) {
   choices(shuffle([t, ...others]).map(x => ({ html: x[0], aria: 'image', ok: x === t, msg: `Bravo ! Tu as lu ${t[1]} !` })), L >= 3);
 }
 
+/* ===== Encore plus d’exercices ===== */
+const SEQS = [['🥚', '🐣', '🐔'], ['🌰', '🌱', '🌳'], ['👶', '🧒', '🧑'], ['🌅', '☀️', '🌙'], ['🌑', '🌓', '🌕'], ['☁️', '🌧️', '🌈'], ['🛏️', '🥣', '🎒'], ['🍞', '🥪', '😋']];
+function vAvantApres(L) {
+  const sq = one('seq', SEQS), mid = L >= 3 && rand(2) === 1, ans = mid ? sq[1] : sq[2];
+  const others = sample(SEQS.filter(x => x !== sq).flat().filter(e => !sq.includes(e)), L >= 3 ? 3 : 2);
+  addCells(mid ? [sq[0], '?', sq[2]] : [sq[0], sq[1], '?'], 'cell');
+  $('stage').querySelectorAll('.cell').forEach(c => { if (c.textContent === '?') c.classList.add('q'); });
+  setPrompt(mid ? 'Qu’est-ce qui se passe au milieu ?' : say3('avap', ['Qu’est-ce qui vient ensuite ?', 'Que se passe-t-il après ?']));
+  choices(emo(shuffle([ans, ...others]), ans, 'Bravo, c’est dans le bon ordre !'), L >= 3);
+}
+function vAnalogie(L) {
+  const [p, q] = sample(ASSOC, 2), others = sample(ASSOC.filter(x => x !== p && x !== q).map(x => x[1]), L >= 3 ? 3 : 2);
+  $('stage').innerHTML = `<div class="eq"><span>${p[0]}</span><b>➜</b><span>${p[1]}</span></div><div class="eq"><span>${q[0]}</span><b>➜</b><span class="cell q">?</span></div>`;
+  setPrompt(say3('analog', ['Regarde le premier exemple. Avec quoi va le deuxième ?', 'Le premier va avec son copain. Et le deuxième ?']));
+  choices(emo(shuffle([q[1], ...others]), q[1], 'Bravo, tu as trouvé la règle !'), L >= 3);
+}
+const FAMNOM = { fruits: 'tous les fruits', animaux: 'tous les animaux', vehicules: 'tous les véhicules', vetements: 'tous les vêtements', instruments: 'tous les instruments de musique', mer: 'tous les animaux de la mer', legumes: 'tous les légumes', sport: 'tous les ballons' };
+function vCategorie(L) {
+  const k = one('cat', Object.keys(FAMNOM)), n = 2 + rand(3), total = [6, 8, 10, 12, 14][L - 1];
+  const ban = k === 'animaux' ? ['mer'] : k === 'mer' ? ['animaux'] : [];
+  const others = Object.keys(FAMILLES).filter(x => x !== k && !ban.includes(x)).flatMap(x => FAMILLES[x]).filter(e => !FAMILLES[k].includes(e));
+  const items = shuffle([...sample(FAMILLES[k], n).map(e => ({ html: e, ok: true })), ...sample(others, total - n).map(e => ({ html: e, ok: false }))]);
+  setPrompt(`Touche ${FAMNOM[k]} !`);
+  findAll(items, `Bravo ! Tu as trouvé ${FAMNOM[k]} !`);
+}
+function vDizaines(L) {
+  const t = [1, 1, 2, 4, 9][L - 1], tens = 1 + rand(t), u = rand(10), n = tens * 10 + u, st = $('stage');
+  for (let i = 0; i < tens; i++) st.insertAdjacentHTML('beforeend', '<div class="tens ten">🔵🔵🔵🔵🔵🔵🔵🔵🔵🔵</div>');
+  if (u) st.insertAdjacentHTML('beforeend', `<div class="tens">${'🔵'.repeat(u)}</div>`);
+  setPrompt('Chaque grande barre, c’est 10. Combien y en a-t-il en tout ?');
+  choices(near(n, 3, 99).map(v => ({ html: String(v), cls: 'num', ok: v === n, msg: `Bravo ! ${tens} dizaine${tens > 1 ? 's' : ''} et ${u}, ça fait ${n} !` })));
+}
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+function vMois(L) {
+  if (L < 3) return vJours(L);
+  const i = one('mois', MOIS.map((_, k) => k)), ans = MOIS[(i + 1) % 12], order = shuffle([ans, ...sample(MOIS.filter(x => x !== ans && x !== MOIS[i]), 2)]);
+  $('stage').innerHTML = `<div class="dayc">${MOIS[i]}</div>`;
+  setPrompt(`Quel mois vient juste après ${MOIS[i]} ? ${estCe(order)}`);
+  choices(order.map(x => ({ html: x, cls: 'txt', ok: x === ans, msg: `Bravo ! Après ${MOIS[i]}, c’est ${ans} !` })));
+}
+const SAISONS = [['l’hiver', '❄️'], ['le printemps', '🌸'], ['l’été', '☀️'], ['l’automne', '🍂']];
+const SAIS_Q = [['Il neige et on fait un bonhomme de neige.', 0], ['On fête Noël.', 0], ['On met un gros manteau et une écharpe.', 0], ['Les fleurs poussent et les oiseaux reviennent.', 1], ['Les arbres ont de nouvelles petites feuilles.', 1],
+  ['On va à la plage et on se baigne.', 2], ['Il fait très chaud et on mange des glaces.', 2], ['Les grandes vacances commencent.', 2], ['Les feuilles des arbres deviennent rouges et tombent.', 3], ['On ramasse des châtaignes et des champignons.', 3], ['C’est la rentrée des classes.', 3]];
+function vSaison() {
+  const q = one('sais', SAIS_Q);
+  setPrompt(`${q[0]} C’est quelle saison ?`);
+  choices(SAISONS.map((x, i) => ({ html: `<span class="mo">${x[1]}</span><small>${x[0]}</small>`, cls: 'txt', aria: x[0], ok: i === q[1], msg: `Oui, c’est ${x[0]} !` })), true);
+}
+function vSyllManque(L) {
+  const m = one('sylM', MOTS.filter(x => x[2] >= 2 && x[2] <= (L >= 3 ? 4 : 3))), parts = m[1].split('-'), i = rand(parts.length), ans = parts[i];
+  const pool = [...new Set(MOTS.flatMap(x => x[1].split('-')).filter(x => x !== ans && x.length <= 4))], others = sample(pool, L >= 3 ? 3 : 2);
+  const st = $('stage'); st.innerHTML = `<div class="big1">${m[0]}</div>`;
+  const row = document.createElement('div'); row.className = 'wordbox';
+  parts.forEach((p, k) => { const d = document.createElement('div'); d.className = 'lbox syl' + (k === i ? ' cur' : ''); d.style.width = 'auto'; d.style.padding = '0 10px'; d.textContent = k === i ? '?' : p; row.appendChild(d); });
+  st.appendChild(row);
+  setPrompt(`${m[1].replace(/-/g, '')}. Quel morceau du mot manque ?`);
+  choices(shuffle([ans, ...others]).map(s => ({ html: s, cls: 'num syl', ok: s === ans, msg: `Bravo ! ${m[1].replace(/-/g, ', ')} !` })), L >= 3);
+}
+
+/* ===== Nouveau jeu : Devinettes ===== */
+const DEVINETTES = [
+  ['Je suis jaune et je brille dans le ciel le jour.', '☀️'], ['Je brille dans le ciel la nuit, parfois je suis toute ronde.', '🌙'], ['Je fais miaou et j’aime le lait.', '🐱'],
+  ['Je fais ouaf et je garde la maison.', '🐶'], ['Je suis orange et les lapins m’adorent.', '🥕'], ['Je suis fait de neige et j’ai un nez en carotte.', '⛄'],
+  ['J’ai des ailes et je fabrique du miel.', '🐝'], ['Je vis dans l’eau et j’ai des nageoires.', '🐟'], ['J’ai un très long cou et je mange les feuilles des arbres.', '🦒'],
+  ['J’ai une trompe et de grandes oreilles.', '🐘'], ['Je suis très lente et j’ai une carapace.', '🐢'], ['On m’enroule autour du cou quand il fait froid.', '🧣'],
+  ['On m’ouvre quand il pleut pour rester au sec.', '☂️'], ['Je sonne le matin pour te réveiller.', '⏰'], ['Je suis rouge, je fais pin-pon et j’éteins le feu.', '🚒'],
+  ['Je vole dans le ciel et j’emmène les gens en voyage.', '✈️'], ['Je roule sur des rails.', '🚂'], ['J’ai deux roues et des pédales.', '🚲'],
+  ['J’ai des pages et je raconte des histoires.', '📕'], ['Je sers à couper le papier.', '✂️'], ['On écrit et on dessine avec moi.', '✏️'],
+  ['Je suis une grande fleur jaune qui regarde le soleil.', '🌻'], ['Je donne du lait et je fais meuh.', '🐮'], ['Je ponds des œufs et je fais cot-cot.', '🐔'],
+  ['Je suis le roi des animaux et j’ai une grande crinière.', '🦁'], ['Je saute très haut et je porte mon bébé dans une poche.', '🦘'], ['Je dors le jour et je hulule la nuit.', '🦉'],
+  ['Je suis rond et on tape dedans avec le pied.', '⚽'], ['On me met aux pieds pour courir.', '👟'], ['Je suis glacée et on me mange en été.', '🍦'],
+  ['Je suis jaune, courbée, et les singes m’adorent.', '🍌'], ['Je suis rouge et j’ai des petits pépins dessus.', '🍓'], ['J’ai sept couleurs et j’apparais après la pluie.', '🌈'],
+  ['Je suis blanche et froide, je tombe du ciel en hiver.', '❄️'], ['Je brûle et je chauffe, il ne faut pas me toucher.', '🔥'], ['Je suis une boisson blanche que donnent les vaches.', '🥛'],
+  ['J’ai huit bras et je vis dans la mer.', '🐙'], ['On me porte sur la tête quand on est roi ou reine.', '👑'], ['J’ai deux aiguilles et je donne l’heure.', '🕐'],
+  ['Je suis le plus gros animal de la mer et je souffle de l’eau.', '🐳'], ['Je suis rose, je vis à la ferme et je fais groin-groin.', '🐷'], ['Je suis une maison très haute pour les princesses et les rois.', '🏰']
+];
+function vDevinette(L) {
+  const d = one('devin', DEVINETTES), others = sample(DEVINETTES.filter(x => x !== d), L >= 3 ? 3 : 2).map(x => x[1]);
+  $('stage').innerHTML = '<div class="big1">🤔</div>';
+  setPrompt(`Devinette ! ${d[0]} Qui suis-je ?`);
+  choices(emo(shuffle([d[1], ...others]), d[1], 'Bravo, tu as deviné !'), L >= 3);
+}
+const VRAIFAUX = [
+  ['Le soleil brille la nuit.', 0], ['Un poisson vit dans l’eau.', 1], ['Les oiseaux ont des plumes.', 1], ['Une vache fait miaou.', 0], ['La neige est chaude.', 0],
+  ['On met des chaussures aux pieds.', 1], ['Un éléphant est plus petit qu’une souris.', 0], ['Les bananes sont jaunes.', 1], ['On dort la nuit.', 1], ['Une voiture a quatre roues.', 1],
+  ['Un chat a six pattes.', 0], ['Le feu est froid.', 0], ['Les vaches savent voler.', 0], ['On boit de l’eau quand on a soif.', 1], ['En hiver, il fait froid.', 1],
+  ['Un triangle a trois côtés.', 1], ['Un carré est rond.', 0], ['Deux plus deux font quatre.', 1], ['Trois plus un font cinq.', 0], ['Les arbres ont des feuilles.', 1],
+  ['Le lapin aime les carottes.', 1], ['Une semaine a sept jours.', 1], ['Une main a dix doigts.', 0], ['On met un manteau quand il fait très chaud.', 0], ['Un bébé est plus grand que son papa.', 0],
+  ['L’herbe est verte.', 1], ['Le ciel est vert.', 0], ['Les araignées ont huit pattes.', 1], ['Les pingouins vivent dans le désert.', 0], ['Dix est plus grand que cinq.', 1],
+  ['Zéro est plus grand que un.', 0], ['Les poules pondent des œufs.', 1], ['On se brosse les dents.', 1], ['Le lundi vient après le mardi.', 0], ['Un vélo a deux roues.', 1],
+  ['Les fraises poussent dans la mer.', 0], ['Une girafe a un long cou.', 1], ['On écoute avec les yeux.', 0], ['On sent les odeurs avec le nez.', 1], ['Cinq plus cinq font dix.', 1]
+];
+function vVraiFaux() {
+  const q = one('vf', VRAIFAUX);
+  $('stage').innerHTML = '<div class="big1">🧐</div>';
+  setPrompt(`Vrai ou faux ? ${q[0]}`);
+  choices([
+    { html: '👍', aria: 'Vrai', ok: q[1] === 1, msg: 'Bravo ! C’est vrai !' },
+    { html: '👎', aria: 'Faux', ok: q[1] === 0, msg: 'Bravo ! C’est faux !' }
+  ]);
+}
+const CONTRAIRES = [['chaud', 'froid'], ['grand', 'petit'], ['jour', 'nuit'], ['haut', 'bas'], ['plein', 'vide'], ['rapide', 'lent'], ['ouvert', 'fermé'], ['content', 'triste'],
+  ['propre', 'sale'], ['dur', 'mou'], ['devant', 'derrière'], ['dedans', 'dehors'], ['lourd', 'léger'], ['long', 'court'], ['mouillé', 'sec'], ['debout', 'assis'], ['allumé', 'éteint'], ['avant', 'après'], ['beaucoup', 'peu'], ['entrer', 'sortir']];
+function vContraire(L) {
+  const p = one('contr', CONTRAIRES), [w, ans] = rand(2) ? p : [p[1], p[0]];
+  const order = shuffle([ans, ...sample(CONTRAIRES.filter(x => x !== p).flat(), L >= 3 ? 3 : 2)]);
+  $('stage').innerHTML = `<div class="dayc">${w}</div>`;
+  setPrompt(`Quel est le contraire de ${w} ? ${estCe(order)}`);
+  choices(order.map(x => ({ html: x, cls: 'txt', ok: x === ans, msg: `Bravo ! Le contraire de ${w}, c’est ${ans} !` })), order.length === 4);
+}
+function roundDevinettes(L) { runVariant('devinettes', [vDevinette, vVraiFaux, vContraire], L); }
+
+/* ===== Mémoire des questions : pas les mêmes questions d’un jour à l’autre ===== */
+const dayNum = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+function qSig() {
+  const opts = [...$('opts').querySelectorAll('button')].map(b => b.getAttribute('aria-label') || b.textContent).sort().join('|');
+  const txt = (state.variant || '') + '#' + $('prompt').textContent + '#' + $('stage').textContent + '#' + opts;
+  let h = 0; for (let i = 0; i < txt.length; i++) h = (h * 31 + txt.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+function pruneSeen() {
+  const s = data.seenQ || (data.seenQ = {}), today = dayNum(), keys = Object.keys(s);
+  keys.forEach(k => { if (today - s[k] > 30) delete s[k]; });
+  const left = Object.keys(s); if (left.length > 8000) left.sort((a, b) => s[a] - s[b]).slice(0, left.length - 8000).forEach(k => delete s[k]);
+}
+
 /* ===== 15. L’heure et les jours ===== */
 function clockSvg(h, m) {
   const ha = ((h % 12) + m / 60) * 30, ma = m * 6;
@@ -1963,13 +2102,13 @@ function vJours(L) {
   choices(order.map(x => ({ html: x, cls: 'txt', ok: x === ans, msg: `Bravo ! ${avant ? ans + ', puis ' + JOURS[i] : JOURS[i] + ', puis ' + ans} !` })));
 }
 const MOMENTS = [['le matin', '🌅'], ['l’après-midi', '☀️'], ['le soir', '🌆'], ['la nuit', '🌙']];
-const ACTIVITES = [['Je me réveille et je prends mon petit-déjeuner.', 0], ['Je pars à l’école avec mon cartable.', 0], ['Je prends mon goûter en sortant de l’école.', 1], ['Je joue au parc après la sieste.', 1], ['Je prends mon bain et je dîne.', 2], ['Papa me lit une histoire avant de dormir.', 2], ['Je dors dans mon lit, il fait tout noir.', 3], ['La lune et les étoiles brillent dans le ciel.', 3]];
+const ACTIVITES = [['Le soleil se lève et les oiseaux chantent.', 0], ['Je rentre de l’école et je fais mes devoirs.', 1], ['Je me lave les dents et je mets mon pyjama.', 2], ['Je fais un rêve dans mon lit.', 3], ['Je me réveille et je prends mon petit-déjeuner.', 0], ['Je pars à l’école avec mon cartable.', 0], ['Je prends mon goûter en sortant de l’école.', 1], ['Je joue au parc après la sieste.', 1], ['Je prends mon bain et je dîne.', 2], ['Papa me lit une histoire avant de dormir.', 2], ['Je dors dans mon lit, il fait tout noir.', 3], ['La lune et les étoiles brillent dans le ciel.', 3]];
 function vMoment() {
   const a = one('mom', ACTIVITES);
   setPrompt(`${a[0]} C’est quand ? Le matin, l’après-midi, le soir ou la nuit ?`);
   choices(MOMENTS.map((m, i) => ({ html: `<span class="mo">${m[1]}</span><small>${m[0]}</small>`, cls: 'txt', aria: m[0], ok: i === a[1], msg: `Oui, c’est ${m[0]} !` })), true);
 }
-function roundHeure(L) { runVariant('heure', [vHeureLire, vJours, vHeureTrouve, vMoment], L); }
+function roundHeure(L) { runVariant('heure', [vHeureLire, vJours, vHeureTrouve, vMoment, vMois, vSaison], L); }
 
 /* ===== 16. Où est-il ? (gauche, droite, sur, sous) ===== */
 const REFS = [['📦', 'la boîte', 'de la boîte'], ['🪑', 'la chaise', 'de la chaise'], ['🛏️', 'le lit', 'du lit'], ['🌳', 'l’arbre', 'de l’arbre'], ['🏠', 'la maison', 'de la maison']];
@@ -2019,7 +2158,8 @@ const EMOS = [
   { e: '😠', q: 'qui est fâché', f: 'être fâchée' }, { e: '😮', q: 'qui est surpris', f: 'être surprise' },
   { e: '😨', q: 'qui a peur', f: 'avoir peur' }, { e: '😴', q: 'qui est fatigué', f: 'être fatiguée' }
 ];
-const SITUATIONS = [
+const SITUATIONS = [['Tu gagnes une course.', 0], ['Tu fais un câlin à ta maman.', 0], ['Ton copain ne veut plus jouer avec toi.', 1], ['Tu as cassé ton jouet préféré.', 1], ['Quelqu’un fait tomber ta tour de cubes exprès.', 2], ['Tu ouvres une boîte et un clown en sort d’un coup.', 3], ['Un gros chien aboie très fort derrière la porte.', 4], ['Il est très tard et tes yeux se ferment tout seuls.', 5],
+  
   ['On t’offre un beau cadeau.', 0], ['Ta copine vient jouer chez toi.', 0], ['Ta glace tombe par terre.', 1], ['Ton doudou est perdu.', 1],
   ['Quelqu’un casse ton jouet exprès.', 2], ['Ton frère prend ton dessin sans demander.', 2], ['Un énorme gâteau apparaît d’un coup.', 3],
   ['Il y a un gros orage pendant la nuit.', 4], ['Tu entends un bruit bizarre dans le noir.', 4], ['Tu as joué toute la journée, c’est l’heure de dormir.', 5]

@@ -646,10 +646,10 @@ th{font-weight:600}
       <div class="row"><span>Autocollants</span><b id="pStk"></b></div>
       <div class="row"><span>Défis du jour d’affilée</span><b id="pStreak"></b></div>
       <div class="tbl"><table>
-        <thead><tr><th>Jeu</th><th>Parties</th><th>Réussite</th><th>Niveau</th></tr></thead>
+        <thead><tr><th>Jeu</th><th>Questions</th><th>Réussite</th><th>Niveau</th></tr></thead>
         <tbody id="pStats"></tbody>
       </table></div>
-      <p class="note">Le niveau monte tout seul quand elle réussit une partie presque sans erreur, et redescend si c’est trop difficile. Vous pouvez aussi le régler avec − et +.</p>
+      <p class="note">Il y a 5 niveaux par jeu. Le niveau monte tout seul quand elle enchaîne les bonnes réponses du premier coup, et redescend si c’est trop difficile. Vous pouvez aussi le régler avec − et +.</p>
     </div>
     <button class="btn danger" id="pReset">Tout remettre à zéro</button>
   </section>
@@ -681,6 +681,7 @@ const DEFAULT = { name: '', avatar: '🦉', stars: 0, stickers: [], stats: {}, p
 let data;
 function migrateRate() { if (data.avatar === '🦄') data.avatar = '🦉'; if (!data.settings.rateV2) { data.settings.rate = Math.max(0.4, Math.round(((data.settings.rate || 0.82) - 0.17) * 100) / 100); data.settings.rateV2 = true; save(); }
   if (!data.settings.v3) { data.settings.rate = Math.min(data.settings.rate || 0.55, 0.55); data.settings.voiceName = ''; data.settings.v3 = true; save(); }
+  if (!data.settings.v5) { Object.values(data.stats || {}).forEach(st => { const t = st.ok + st.ko; if (st.level === 3 && t >= 10 && st.ok / t >= 0.7) st.level = 4; }); data.settings.v5 = true; save(); }
   if (!data.settings.v4) { data.settings.voiceName = ''; data.settings.v4 = true; save(); } }
 function load() {
   let d = null;
@@ -942,7 +943,7 @@ function renderMenu() {
       const b = document.createElement('button');
       b.className = 'tile'; b.style.setProperty('--c', g.color);
       const lv = stat(id).level;
-      b.innerHTML = `<span class="ic">${g.icon}</span><span class="nm">${g.name}</span>` + (g.open ? `<span class="lv">Écoute les lettres</span>` : `<span class="lv" aria-label="Niveau ${lv}">${'⭐'.repeat(lv)}${'☆'.repeat(3 - lv)}</span>`);
+      b.innerHTML = `<span class="ic">${g.icon}</span><span class="nm">${g.name}</span>` + (g.open ? `<span class="lv">Écoute les lettres</span>` : `<span class="lv" aria-label="Niveau ${lv}">${'⭐'.repeat(lv)}${'☆'.repeat(5 - lv)}</span>`);
       b.onclick = () => g.open ? g.open() : startGame(id);
       grid.appendChild(b);
     });
@@ -1087,7 +1088,7 @@ const kidName = () => (data.name && data.name !== 'ma championne') ? data.name :
 /* ===== 1. Les suites ===== */
 const SUITE_POOL = ['🌸', '💖', '⭐', '🦋', '🌈', '🍓', '🦄', '🌙', '🎀', '🐞', '🌷', '🧁', '🍭', '🐠', '🍀', '🎈'];
 function makePattern(L) {
-  const types = [['AB', 'AAB', 'ABB'], ['AB', 'AAB', 'ABB', 'ABC', 'AABB'], ['ABC', 'AABB', 'ABB', 'ABAC', 'ABCC', 'AAB']][L - 1];
+  const types = [['AB', 'AAB', 'ABB'], ['AB', 'AAB', 'ABB', 'ABC', 'AABB'], ['ABC', 'AABB', 'ABB', 'ABAC', 'ABCC', 'AAB'], ['ABCD', 'AABC', 'ABBC', 'ABAC', 'ABCC'], ['ABCD', 'AABCC', 'ABCB', 'ABBCC', 'AABBC']][L - 1];
   const type = one('suiteT' + L, types, 2);
   const letters = [...new Set(type)];
   const chosen = fresh('suiteE', SUITE_POOL, letters.length, 8);
@@ -1119,7 +1120,7 @@ function vSuiteTrou(L) {
 }
 function vSuiteGrow(L) {
   const e = one('growE', SUITE_POOL);
-  const step = L === 3 ? 2 : 1, start = L === 1 ? 1 : 1 + rand(2);
+  const step = L >= 5 ? 3 : L >= 3 ? 2 : 1, start = L === 1 ? 1 : 1 + rand(2);
   const vals = [start, start + step, start + 2 * step], ans = start + 3 * step;
   const s = $('stage');
   vals.forEach(v => { const d = document.createElement('div'); d.className = 'stack'; d.textContent = e.repeat(v); s.appendChild(d); });
@@ -1141,7 +1142,7 @@ function vSuiteVF(L) {
     { html: '👎', aria: 'Non, il y a une erreur', ok: !juste, msg: 'Bien vu ! Il y avait une erreur !' }
   ]);
 }
-function roundSuite(L) { runVariant('suite', [vSuiteApres, vSuiteTrou, vSuiteGrow, vSuiteVF], L); }
+function roundSuite(L) { runVariant('suite', [vSuiteApres, vSuiteTrou, vSuiteGrow, vSuiteVF, vSuiteNum], L); }
 
 /* ===== 2. L’intrus ===== */
 const FAMILLES = {
@@ -1158,21 +1159,21 @@ const FAMILLES = {
 function vIntrus(L) {
   const keys = L === 1 ? ['fruits', 'animaux', 'vehicules', 'vetements', 'sport'] : Object.keys(FAMILLES);
   const k1 = one('intrusF' + L, keys), k2 = pick(keys.filter(k => k !== k1));
-  const group = sample(FAMILLES[k1], L === 3 ? 4 : 3), odd = one('intrusO', FAMILLES[k2]);
+  const group = sample(FAMILLES[k1], L >= 3 ? 4 : 3), odd = one('intrusO', FAMILLES[k2]);
   setPrompt(say3('intrus', ['Trouve celui qui n’est pas de la même famille.', 'Un petit coquin s’est caché ! Lequel n’est pas comme les autres ?', 'Lequel n’a rien à faire ici ?']));
   choices(emo(shuffle([...group, odd]), odd), true);
 }
 const ASSOC = [['🐝', '🍯'], ['🐶', '🦴'], ['🔑', '🔒'], ['🐰', '🥕'], ['🌧️', '☂️'], ['🐄', '🥛'], ['🐔', '🥚'], ['🧦', '👟'], ['⚽', '🥅'], ['🐵', '🍌'], ['❄️', '⛄'], ['✏️', '📝'], ['🐟', '🎣'], ['🎂', '🕯️'], ['🌙', '🛏️'], ['🎨', '🖌️']];
 function vAssoc(L) {
   const p = one('assoc', ASSOC);
-  const others = sample(ASSOC.filter(x => x !== p).map(x => x[1]), L === 3 ? 3 : 2);
+  const others = sample(ASSOC.filter(x => x !== p).map(x => x[1]), L >= 3 ? 3 : 2);
   addCells([p[0]], 'big1');
   setPrompt(say3('assoc', ['Qu’est-ce qui va avec ?', 'Trouve son meilleur copain !', 'Avec quoi ça va ensemble ?']));
   choices(emo(shuffle([p[1], ...others]), p[1], 'Bravo ! Ils vont bien ensemble !'), true);
 }
 function vMaisons(L) {
   const keys = Object.keys(FAMILLES).filter(k => FAMILLES[k].length >= 7);
-  const [k1, k2] = sample(keys, 2), nItems = [4, 5, 6][L - 1];
+  const [k1, k2] = sample(keys, 2), nItems = [4, 5, 6, 7, 8][L - 1];
   const ex = [sample(FAMILLES[k1], 2), sample(FAMILLES[k2], 2)];
   const queue = shuffle([
     ...sample(FAMILLES[k1].filter(x => !ex[0].includes(x)), Math.ceil(nItems / 2)).map(e => [e, 0]),
@@ -1193,12 +1194,12 @@ function vMaisons(L) {
     $('opts').appendChild(b);
   });
 }
-function roundIntrus(L) { runVariant('intrus', [vIntrus, vAssoc, vMaisons], L); }
+function roundIntrus(L) { runVariant('intrus', [vIntrus, vAssoc, vMaisons, vIntrusProp], L); }
 
 /* ===== 3. Mémoire ===== */
 const MEMO_POOL = ['🦄', '🐱', '🐰', '🦋', '🐼', '🧁', '🌈', '🍓', '👑', '🎀', '🌸', '🐬', '🍭', '🐞', '🦊', '🌻', '🐧', '🍩'];
 function vPaires(L) {
-  const n = [3, 4, 5][L - 1];
+  const n = [3, 4, 5, 6, 7][L - 1];
   const pairs = fresh('memo', MEMO_POOL, n, 10);
   const deck = shuffle([...pairs, ...pairs]);
   const grid = document.createElement('div'); grid.className = 'mem'; $('opts').appendChild(grid);
@@ -1223,7 +1224,7 @@ function vPaires(L) {
   setPrompt(say3('paires', ['Retourne deux cartes et trouve les paires pareilles.', 'Trouve les cartes jumelles !']));
 }
 function vDisparu(L) {
-  const n = [3, 4, 5][L - 1], tk = state.token;
+  const n = [3, 4, 5, 6, 7][L - 1], tk = state.token;
   const items = fresh('dispE', MEMO_POOL, n, 12), missing = pick(items);
   addCells(items, 'count');
   setPrompt('Regarde bien et retiens tout ce que tu vois !');
@@ -1236,7 +1237,7 @@ function vDisparu(L) {
       setPrompt('Quelqu’un a disparu ! Qui ?');
       choices(emo(shuffle([missing, ...sample(MEMO_POOL.filter(x => !items.includes(x)), 2)]), missing, 'Bravo, quelle mémoire !'));
     }, 1000);
-  }, 3000 + n * 800);
+  }, L >= 4 ? 1800 + n * 450 : 3000 + n * 800);
 }
 function vSimon(L) {
   const items = fresh('simonE', MEMO_POOL, 4, 8), len = L + 1, tk = state.token;
@@ -1262,18 +1263,18 @@ function vSimon(L) {
   setPrompt(`Regarde bien les ${len} images qui s’allument, puis touche-les dans le même ordre !`);
   play(3200);
 }
-function roundMemo(L) { runVariant('memo', [vPaires, vDisparu, vSimon], L); }
+function roundMemo(L) { runVariant('memo', [vPaires, vDisparu, vSimon, vFlash], L); }
 
 /* ===== 4. Les ombres ===== */
 const OMBRE_POOL = ['🐘', '🦒', '🐢', '🦋', '🐌', '🦀', '🐇', '🐓', '🌵', '🎸', '✂️', '☂️', '🚲', '🦕', '🐙', '🔑', '🍄', '🐳', '🦄', '🎠', '🦩', '🐿️', '🦔', '🏰', '🚁', '🍐'];
 function vOmbre(L) {
-  const t = one('ombre', OMBRE_POOL), list = [t, ...sample(OMBRE_POOL.filter(x => x !== t), L === 3 ? 3 : 2)];
+  const t = one('ombre', OMBRE_POOL), list = [t, ...sample(OMBRE_POOL.filter(x => x !== t), L >= 3 ? 3 : 2)];
   addCells([t], 'shadow');
   setPrompt(say3('ombre', ['À qui est cette ombre ?', 'Devine qui se cache dans cette ombre !', 'Cette ombre, c’est qui ?']));
   choices(emo(shuffle(list), t), true);
 }
 function vOmbreInv(L) {
-  const t = one('ombre', OMBRE_POOL), list = [t, ...sample(OMBRE_POOL.filter(x => x !== t), L === 3 ? 3 : 2)];
+  const t = one('ombre', OMBRE_POOL), list = [t, ...sample(OMBRE_POOL.filter(x => x !== t), L >= 3 ? 3 : 2)];
   addCells([t], 'big1');
   setPrompt(say3('ombreI', ['Trouve sa bonne ombre !', 'Quelle ombre est la sienne ?']));
   choices(shuffle(list).map(e => ({ html: `<span class="sh">${e}</span>`, aria: 'Ombre', ok: e === t })), true);
@@ -1283,7 +1284,7 @@ const DIFF_HARD = [['🍎', '🍏'], ['⭐', '🌟'], ['🌸', '🌺'], ['🐟',
 function vDiff(L) {
   const p = one('diff' + (L === 1 ? 1 : 2), L === 1 ? DIFF_EASY : DIFF_HARD);
   const [a, b] = rand(2) ? p : [p[1], p[0]];
-  const n = [6, 9, 12][L - 1], at = rand(n);
+  const n = [6, 9, 12, 16, 20][L - 1], at = rand(n);
   setPrompt(say3('diff', ['Un seul est différent. Trouve-le !', 'Ouvre grand les yeux : lequel n’est pas pareil ?']));
   findAll(Array.from({ length: n }, (_, i) => ({ html: i === at ? b : a, ok: i === at })), 'Bravo, tu as l’œil !');
 }
@@ -1324,7 +1325,7 @@ function vForme(L) {
   choices(shuffle(items).map(x => ({ html: shapeSvg(x.s.k, x.c.hex), aria: x.s.k + ' ' + x.c[x.s.g], ok: x === t })), true);
 }
 function vFormeCount(L) {
-  const t = one('formeS', SHAPES), n = 1 + rand([3, 5, 7][L - 1]), total = n + [3, 4, 5][L - 1];
+  const t = one('formeS', SHAPES), n = 1 + rand([3, 5, 7, 9, 11][L - 1]), total = n + [3, 4, 5, 6, 7][L - 1];
   const items = shuffle([...Array(n).fill(t), ...Array.from({ length: total - n }, () => pick(SHAPES.filter(s => s !== t)))]);
   const st = $('stage'); items.forEach(s => { const d = document.createElement('div'); d.className = 'mini'; d.innerHTML = shapeSvg(s.k, pick(COLORS).hex); st.appendChild(d); });
   const de = t.k === 'étoile' ? 'd’' : 'de ';
@@ -1333,13 +1334,13 @@ function vFormeCount(L) {
   choices(shuffle([...set]).map(v => ({ html: String(v), cls: 'num', ok: v === n, msg: `Bravo ! Il y a ${n} ${n > 1 ? t.pl : t.k} !` })));
 }
 function vFormeAll(L) {
-  const t = one('formeS', SHAPES), n = 2 + rand(3), total = [6, 9, 12][L - 1];
+  const t = one('formeS', SHAPES), n = 2 + rand(3), total = [6, 9, 12, 16, 20][L - 1];
   const items = shuffle([...Array(n).fill(t), ...Array.from({ length: total - n }, () => pick(SHAPES.filter(s => s !== t)))]);
   setPrompt(`Touche ${t.g === 'f' ? 'toutes les' : 'tous les'} ${t.pl} !`);
   findAll(items.map(s => ({ html: shapeSvg(s.k, pick(COLORS).hex), aria: s.k, ok: s === t })), `Bravo ! Tu as trouvé ${t.g === 'f' ? 'toutes les' : 'tous les'} ${t.pl} !`);
 }
 function vCouleur(L) {
-  const c = one('couleur', COLORS), list = [c, ...sample(COLORS.filter(x => x !== c), [2, 3, 5][L - 1])];
+  const c = one('couleur', COLORS), list = [c, ...sample(COLORS.filter(x => x !== c), [2, 3, 5, 6, 7][L - 1])];
   const le = /^[aeiouo]/.test(c.m) ? 'l’' : 'le ';
   setPrompt(say3('coul', [`Touche ${le}${c.m}.`, `Où est la couleur ${c.f} ?`, `Montre-moi ${le}${c.m} !`]));
   choices(shuffle(list).map(x => ({ html: `<span class="blob" style="background:${x.hex}"></span>`, aria: x.m, ok: x === c, msg: `Bravo ! C’est ${le}${c.m} !` })), list.length === 4);
@@ -1349,7 +1350,7 @@ function roundFormes(L) { runVariant('formes', [vForme, vFormeCount, vFormeAll, 
 /* ===== 6. Petit ou grand ===== */
 const TAILLE_POOL = ['🐻', '🌸', '⭐', '🐘', '🍓', '🎈', '🐟', '🦋', '🦄', '🧁', '🐢', '🍄', '🌻', '🐳', '🍩'];
 function ordre(L, asc) {
-  const n = [3, 4, 5][L - 1], e = one('taille', TAILLE_POOL);
+  const n = [3, 4, 5, 6, 7][L - 1], e = one('taille', TAILLE_POOL);
   const sizes = Array.from({ length: n }, (_, i) => 1.4 + i * (3.2 / (n - 1)));
   let next = 0;
   setPrompt(asc ? say3('asc', ['Range-les du plus petit au plus grand.', 'Commence par le tout petit, finis par le très grand !'])
@@ -1371,14 +1372,14 @@ function ordre(L, asc) {
 }
 const vAsc = L => ordre(L, true), vDesc = L => ordre(L, false);
 function vExtreme(L) {
-  const n = [3, 4, 5][L - 1], e = one('taille', TAILLE_POOL), big = rand(2) === 0;
+  const n = [3, 4, 5, 6, 7][L - 1], e = one('taille', TAILLE_POOL), big = rand(2) === 0;
   const sizes = shuffle(Array.from({ length: n }, (_, i) => 1.4 + i * (3.2 / (n - 1))));
   const target = big ? Math.max(...sizes) : Math.min(...sizes);
   setPrompt(big ? 'Touche le plus grand !' : 'Touche le plus petit !');
   choices(sizes.map(s => ({ html: `<span style="font-size:${s.toFixed(2)}rem">${e}</span>`, cls: 'size', aria: 'Taille', ok: s === target })));
 }
 function vCrayons(L) {
-  const n = [3, 4, 5][L - 1], long = rand(2) === 0;
+  const n = [3, 4, 5, 6, 7][L - 1], long = rand(2) === 0;
   const ws = shuffle(Array.from({ length: n }, (_, i) => 30 + i * (65 / (n - 1))));
   const cols = sample(COLORS, n), target = long ? Math.max(...ws) : Math.min(...ws);
   $('opts').classList.add('col');
@@ -1389,14 +1390,14 @@ function roundTaille(L) { runVariant('taille', [vAsc, vExtreme, vDesc, vCrayons]
 
 /* ===== 7. Compter ===== */
 const COMPTE_POOL = [['🍓', 'fraises'], ['🎈', 'ballons'], ['⭐', 'étoiles'], ['🐞', 'coccinelles'], ['🍪', 'biscuits'], ['🌸', 'fleurs'], ['🐟', 'poissons'], ['🐥', 'poussins'], ['🍒', 'cerises'], ['🧁', 'gâteaux']];
-const countMax = L => [5, 10, 12][L - 1];
+const countMax = L => [5, 10, 12, 15, 20][L - 1];
 function near(n, k = 3, max = 15) { const set = new Set([n]); let sp = 2, tries = 0; while (set.size < k) { const d = n + rand(2 * sp + 1) - sp; if (d >= 1 && d <= max) set.add(d); if (++tries > 25) { sp++; tries = 0; } } return shuffle([...set]); }
 function vCompte(L) {
-  const range = L === 3 ? Array.from({ length: 9 }, (_, i) => i + 4) : Array.from({ length: countMax(L) }, (_, i) => i + 1);
+  const range = L >= 5 ? Array.from({ length: 11 }, (_, i) => i + 10) : L === 4 ? Array.from({ length: 8 }, (_, i) => i + 8) : L >= 3 ? Array.from({ length: 9 }, (_, i) => i + 4) : Array.from({ length: countMax(L) }, (_, i) => i + 1);
   const n = one('compteN' + L, range, 3), e = one('compteE', COMPTE_POOL);
   addCells(Array(n).fill(e[0]), 'count');
   setPrompt(say3('compte', ['Compte bien avec ton doigt. Combien y en a-t-il ?', `Combien de ${e[1]} vois-tu ?`, 'Compte-les un par un. Combien ?']));
-  choices(near(n, L === 3 ? 4 : 3).map(v => ({ html: String(v), ok: v === n, cls: 'num', msg: `Bravo ! Il y en a ${n} !` })), true);
+  choices(near(n, L >= 3 ? 4 : 3, 25).map(v => ({ html: String(v), ok: v === n, cls: 'num', msg: `Bravo ! Il y en a ${n} !` })), true);
 }
 function vPickN(L) {
   const n = 1 + rand(countMax(L) - 1), e = one('compteE', COMPTE_POOL), total = Math.min(n + 2 + rand(4), 15);
@@ -1421,7 +1422,7 @@ function vGroupeNombre(L) {
   const n = 1 + rand(countMax(L)), e = one('compteE', COMPTE_POOL);
   numCells([n]);
   setPrompt(say3('gn', [`Trouve le groupe qui a ${n} ${n > 1 ? e[1] : 'objet'}.`, `Où y en a-t-il ${n} ?`]));
-  choices(near(n, 3, 12).map(v => ({ html: e[0].repeat(v), cls: 'grp', aria: v + ' objets', ok: v === n, msg: `Bravo ! Il y en a bien ${n} !` })));
+  choices(near(n, 3, 25).map(v => ({ html: e[0].repeat(v), cls: 'grp', aria: v + ' objets', ok: v === n, msg: `Bravo ! Il y en a bien ${n} !` })));
 }
 function vSuiteNombres(L) {
   let step = 1, start, len = 4, hole;
@@ -1438,7 +1439,7 @@ function roundCompte(L) { runVariant('compte', [vCompte, vPickN, vGroupeNombre, 
 /* ===== 8. Le plus, le moins ===== */
 const PLUS_POOL = ['🍭', '🌸', '🐣', '🍓', '⭐', '🎈', '🍒', '🐞', '💎', '🍪'];
 function vPlusGroupes(L) {
-  const max = [5, 8, 10][L - 1], pairs = [];
+  const max = [5, 8, 10, 15, 20][L - 1], pairs = [];
   for (let a = 1; a <= max; a++) for (let b = 1; b <= max; b++) if (a !== b && (L > 1 || Math.abs(a - b) >= 2)) pairs.push([a, b]);
   const [a, b] = one('plusN' + L, pairs, 10), moins = L > 1 && rand(2) === 1, e = one('plusE', PLUS_POOL);
   const good = moins ? Math.min(a, b) : Math.max(a, b);
@@ -1446,23 +1447,23 @@ function vPlusGroupes(L) {
   choices([a, b].map(v => ({ html: e.repeat(v), cls: 'grp', aria: v + ' objets', ok: v === good, msg: `Bravo ! ${Math.max(a, b)}, c’est plus que ${Math.min(a, b)}.` })));
 }
 function vPlusNombres(L) {
-  const max = [6, 10, 20][L - 1], k = L === 1 ? 2 : 3, big = rand(2) === 0;
+  const max = [6, 10, 20, 50, 100][L - 1], k = L === 1 ? 2 : L >= 4 ? 4 : 3, big = rand(2) === 0;
   const nums = sample(Array.from({ length: max }, (_, i) => i + 1), k), target = big ? Math.max(...nums) : Math.min(...nums);
   setPrompt(big ? 'Touche le nombre le plus grand !' : 'Touche le nombre le plus petit !');
   choices(nums.map(v => ({ html: String(v), cls: 'num', ok: v === target, msg: `Bravo ! ${target}, c’est le plus ${big ? 'grand' : 'petit'} !` })));
 }
 function vAutant(L) {
-  const max = [5, 7, 9][L - 1], n = 1 + rand(max), e = one('plusE', PLUS_POOL), e2 = pick(PLUS_POOL.filter(x => x !== e));
+  const max = [5, 7, 9, 12, 15][L - 1], n = 1 + rand(max), e = one('plusE', PLUS_POOL), e2 = pick(PLUS_POOL.filter(x => x !== e));
   $('stage').innerHTML = `<div class="stack wide">${e.repeat(n)}</div>`;
   setPrompt(say3('autant', ['Trouve le groupe qui en a autant.', 'Lequel en a pareil, ni plus ni moins ?']));
-  choices(near(n, 3, 12).map(v => ({ html: e2.repeat(v), cls: 'grp', aria: v + ' objets', ok: v === n, msg: `Bravo ! ${n} et ${n}, c’est pareil !` })));
+  choices(near(n, 3, 20).map(v => ({ html: e2.repeat(v), cls: 'grp', aria: v + ' objets', ok: v === n, msg: `Bravo ! ${n} et ${n}, c’est pareil !` })));
 }
-function roundPlus(L) { runVariant('plus', [vPlusGroupes, vPlusNombres, vAutant], L); }
+function roundPlus(L) { runVariant('plus', [vPlusGroupes, vPlusNombres, vAutant, vOrdreNombres], L); }
 
 /* ===== 9. Additions ===== */
 const ADD_POOL = [['🍎', 'pommes', 'pomme'], ['🍓', 'fraises', 'fraise'], ['🎈', 'ballons', 'ballon'], ['🧁', 'gâteaux', 'gâteau'], ['🐞', 'coccinelles', 'coccinelle'], ['🌸', 'fleurs', 'fleur'], ['🍬', 'bonbons', 'bonbon']];
 function addPair(L) {
-  const maxSum = L === 1 ? 5 : 10, list = [];
+  const maxSum = [5, 10, 10, 15, 20][L - 1], list = [];
   for (let a = 1; a < maxSum; a++) for (let b = 1; a + b <= maxSum; b++) list.push([a, b]);
   return one('add' + L, list, 8);
 }
@@ -1472,30 +1473,30 @@ function vAdd(L) {
   const [a, b] = addPair(L), s = a + b, e = one('addE', ADD_POOL)[0];
   $('stage').innerHTML = eqHtml(L < 3 ? [pic(e, a), op('+'), pic(e, b), op('='), qm] : [numb(a), op('+'), numb(b), op('='), qm]);
   setPrompt(say3('add', [`Combien font ${a} plus ${b} ?`, `${a} et encore ${b}, ça fait combien ?`]));
-  choices(near(s, 3, 12).map(v => ({ html: String(v), cls: 'num', ok: v === s, msg: `Bravo ! ${a} plus ${b}, ça fait ${s} !` })));
+  choices(near(s, 3, 25).map(v => ({ html: String(v), cls: 'num', ok: v === s, msg: `Bravo ! ${a} plus ${b}, ça fait ${s} !` })));
 }
 function vManque(L) {
   const [a, b] = addPair(L), s = a + b, e = one('addE', ADD_POOL)[0];
   $('stage').innerHTML = eqHtml(L < 3 ? [pic(e, a), op('+'), qm, op('='), pic(e, s)] : [numb(a), op('+'), qm, op('='), numb(s)]);
   setPrompt(`Il y en a ${a}. Combien faut-il en ajouter pour en avoir ${s} ?`);
-  choices(near(b, 3, 10).map(v => ({ html: String(v), cls: 'num', ok: v === b, msg: `Bravo ! ${a} plus ${b}, ça fait bien ${s} !` })));
+  choices(near(b, 3, 20).map(v => ({ html: String(v), cls: 'num', ok: v === b, msg: `Bravo ! ${a} plus ${b}, ça fait bien ${s} !` })));
 }
 const SOUS = [['🎈', 'ballons', 's’envolent', 'ballon', 's’envole'], ['🐦', 'oiseaux', 's’envolent', 'oiseau', 's’envole'], ['🍪', 'biscuits', 'sont mangés', 'biscuit', 'est mangé'], ['🐟', 'poissons', 'partent nager', 'poisson', 'part nager'], ['🦋', 'papillons', 's’envolent', 'papillon', 's’envole']];
 function vSous(L) {
-  const t = 2 + rand([4, 7, 9][L - 1]), k = 1 + rand(t - 1), r = t - k, o = one('sous', SOUS);
+  const t = 2 + rand([4, 7, 9, 12, 16][L - 1]), k = 1 + rand(t - 1), r = t - k, o = one('sous', SOUS);
   const st = $('stage');
   for (let i = 0; i < t; i++) { const d = document.createElement('div'); d.className = 'count' + (i >= r ? ' gone' : ''); d.textContent = o[0]; st.appendChild(d); }
   setPrompt(`Il y a ${t} ${o[1]}. ${k} ${k > 1 ? o[1] + ' ' + o[2] : o[3] + ' ' + o[4]}. Combien en reste-t-il ?`);
-  choices(near(r, 3, 12).map(v => ({ html: String(v), cls: 'num', ok: v === r, msg: `Bravo ! ${t} moins ${k}, il en reste ${r} !` })));
+  choices(near(r, 3, 25).map(v => ({ html: String(v), cls: 'num', ok: v === r, msg: `Bravo ! ${t} moins ${k}, il en reste ${r} !` })));
 }
 function vHistoire(L) {
   const [a, b] = addPair(L), s = a + b, o = one('addE', ADD_POOL), qui = pick(['Maman', 'Papa', 'Mamie', 'Papi', 'Sa copine']);
   if (L < 3) $('stage').innerHTML = eqHtml([pic(o[0], a), op('+'), pic(o[0], b)]);
   else $('stage').innerHTML = `<div class="big1">${o[0]}</div>`;
   setPrompt(`${pick(['Lili', 'Zoé'])} a ${a} ${a > 1 ? o[1] : o[2]}. ${qui} lui en donne ${b}. Combien en a-t-elle maintenant ?`);
-  choices(near(s, 3, 12).map(v => ({ html: String(v), cls: 'num', ok: v === s, msg: `Bravo ! Elle en a ${s} !` })));
+  choices(near(s, 3, 25).map(v => ({ html: String(v), cls: 'num', ok: v === s, msg: `Bravo ! Elle en a ${s} !` })));
 }
-function roundAddition(L) { runVariant('addition', [vAdd, vSous, vManque, vHistoire], L); }
+function roundAddition(L) { runVariant('addition', [vAdd, vSous, vManque, vHistoire, vComplement], L); }
 
 /* ===== 10. Les lettres ===== */
 const LETTRES = [
@@ -1507,19 +1508,19 @@ const LETTRES = [
 const ALPHA = 'ABCDEFGHIJKLMNOPRSTUVZ'.split('');
 const CONFUS = { B: ['D', 'P', 'R'], D: ['B', 'P', 'O'], P: ['B', 'R', 'D'], M: ['N', 'W'], N: ['M', 'H'], E: ['F'], F: ['E', 'T'], O: ['Q', 'C', 'D'], C: ['G', 'O'], V: ['U', 'W'] };
 function vImageLettre(L) {
-  const t = one('lettre', LETTRES), list = [t, ...sample(LETTRES.filter(x => x !== t), L === 3 ? 3 : 2)];
+  const t = one('lettre', LETTRES), list = [t, ...sample(LETTRES.filter(x => x !== t), L >= 3 ? 3 : 2)];
   $('stage').innerHTML = L < 3 ? `<div class="letter">${t[0]}<small>${t[0].toLowerCase()}</small></div>` : `<div class="letter">${t[0].toLowerCase()}</div>`;
   setPrompt(say3('lettre', [`Trouve l’image qui commence par la lettre ${t[0]}.`, `Quelle image commence par ${t[0]} ?`]));
   choices(shuffle(list).map(x => ({ html: x[2], aria: x[1], ok: x === t, msg: `Bravo ! ${t[0]} comme ${t[1]} !` })), true);
 }
 function vLettreImage(L) {
-  const t = one('lettre', LETTRES), others = sample(LETTRES.filter(x => x !== t).map(x => x[0]), L === 3 ? 3 : 2);
+  const t = one('lettre', LETTRES), others = sample(LETTRES.filter(x => x !== t).map(x => x[0]), L >= 3 ? 3 : 2);
   addCells([t[2]], 'big1');
   setPrompt(`${t[1]} ! Par quelle lettre commence ${t[1]} ?`);
-  choices(shuffle([t[0], ...others]).map(l => ({ html: L === 3 ? l.toLowerCase() : l, cls: 'num', ok: l === t[0], msg: `Bravo ! ${t[1]} commence par ${t[0]} !` })), L === 3);
+  choices(shuffle([t[0], ...others]).map(l => ({ html: L >= 3 ? l.toLowerCase() : l, cls: 'num', ok: l === t[0], msg: `Bravo ! ${t[1]} commence par ${t[0]} !` })), L >= 3);
 }
 function vTrouveLettres(L) {
-  const t = one('lettre', LETTRES)[0].replace('É', 'E'), n = 2 + rand(3), total = [6, 9, 12][L - 1];
+  const t = one('lettre', LETTRES)[0].replace('É', 'E'), n = 2 + rand(3), total = [6, 9, 12, 16, 20][L - 1];
   const pool = L === 1 ? ALPHA.filter(x => x !== t) : [...(CONFUS[t] || []), ...ALPHA].filter(x => x !== t);
   const items = shuffle([...Array(n).fill(t), ...Array.from({ length: total - n }, () => L === 1 ? pick(pool) : (rand(2) && CONFUS[t] ? pick(CONFUS[t]) : pick(pool)))]);
   setPrompt(`Touche toutes les lettres ${t} !`);
@@ -1527,12 +1528,12 @@ function vTrouveLettres(L) {
 }
 function vMajMin(L) {
   const t = one('majmin', ALPHA), base = (CONFUS[t] || []).concat(sample(ALPHA.filter(x => x !== t), 3)).filter(x => x !== t);
-  const others = [...new Set(L === 1 ? sample(ALPHA.filter(x => x !== t), 2) : base)].slice(0, L === 3 ? 3 : 2);
+  const others = [...new Set(L === 1 ? sample(ALPHA.filter(x => x !== t), 2) : base)].slice(0, L >= 3 ? 3 : 2);
   $('stage').innerHTML = `<div class="letter">${t}</div>`;
   setPrompt(`Trouve la petite lettre qui va avec ce grand ${t}.`);
-  choices(shuffle([t, ...others]).map(l => ({ html: l.toLowerCase(), cls: 'num', ok: l === t, msg: `Bravo ! Grand ${t}, petit ${t} !` })), L === 3);
+  choices(shuffle([t, ...others]).map(l => ({ html: l.toLowerCase(), cls: 'num', ok: l === t, msg: `Bravo ! Grand ${t}, petit ${t} !` })), L >= 3);
 }
-function roundLettres(L) { runVariant('lettres', [vImageLettre, vLettreImage, vTrouveLettres, vMajMin], L); }
+function roundLettres(L) { runVariant('lettres', [vImageLettre, vLettreImage, vTrouveLettres, vMajMin, vMotTrou], L); }
 
 /* ===== 11. Les sons et les mots ===== */
 const MOTS = [
@@ -1550,11 +1551,11 @@ const RIMES = [
   [['🌸', 'fleur'], ['❤️', 'cœur']], [['🐭', 'souris'], ['🍚', 'riz']]
 ];
 function vClap(L) {
-  const max = [2, 3, 4][L - 1], m = one('sons' + L, MOTS.filter(x => x[2] <= max)), word = m[1].replace(/-/g, ''), n = m[2];
+  const max = [2, 3, 4, 4, 4][L - 1], m = one('sons' + L, MOTS.filter(x => x[2] <= max)), word = m[1].replace(/-/g, ''), n = m[2];
   $('stage').innerHTML = `<div class="big1">${m[0]}</div>`;
   setPrompt(say3('clap', [`${word}. Tape dans tes mains pour chaque morceau du mot. Combien de fois ?`, `Dis ${word} en tapant dans tes mains. Combien de tapes ?`]));
-  const opts = L === 3 ? [1, 2, 3, 4] : [1, 2, 3];
-  choices(opts.map(v => ({ html: '👏'.repeat(v), cls: 'num', aria: v + ' fois', ok: v === n, msg: `Bravo ! ${m[1].replace(/-/g, ', ')}. ${n} fois !` })), L === 3);
+  const opts = L >= 3 ? [1, 2, 3, 4] : [1, 2, 3];
+  choices(opts.map(v => ({ html: '👏'.repeat(v), cls: 'num', aria: v + ' fois', ok: v === n, msg: `Bravo ! ${m[1].replace(/-/g, ', ')}. ${n} fois !` })), L >= 3);
 }
 function vLongMot(L) {
   const counts = L === 1 ? [1, 3] : L === 2 ? [1, 2, 3] : [1, 2, 4];
@@ -1565,7 +1566,7 @@ function vLongMot(L) {
 }
 function vRime(L) {
   const g = one('rimeG', RIMES), [t, r] = sample(g, 2);
-  const others = sample(RIMES.filter(x => x !== g).map(x => pick(x)), L === 3 ? 3 : 2), order = shuffle([r, ...others]);
+  const others = sample(RIMES.filter(x => x !== g).map(x => pick(x)), L >= 3 ? 3 : 2), order = shuffle([r, ...others]);
   addCells([t[0]], 'big1');
   setPrompt(`Qu’est-ce qui rime avec ${t[1]} ? Écoute bien. ${order.map(o => o[1]).join('. ')}.`);
   choices(order.map(o => ({ html: o[0], aria: o[1], ok: o === r, msg: `Bravo ! ${t[1]}, ${r[1]}, ça rime !` })), order.length === 4);
@@ -1621,7 +1622,7 @@ const MOTS_ECRIRE = [
   ['🍎', 'pomme'], ['🐄', 'vache'], ['🐰', 'lapin'], ['🤖', 'robot'], ['🍓', 'fraise'], ['🐢', 'tortue'], ['☀️', 'soleil'],
   ['⛵', 'bateau'], ['🏠', 'maison'], ['🎈', 'ballon'], ['🦆', 'canard'], ['⭐', 'étoile'], ['🐟', 'poisson'], ['🎁', 'cadeau']
 ];
-const motsNiveau = L => MOTS_ECRIRE.filter(m => norm(m[1]).length <= [4, 5, 7][L - 1]);
+const motsNiveau = L => MOTS_ECRIRE.filter(m => norm(m[1]).length <= [4, 5, 7, 7, 7][L - 1]);
 function typeWord(emoji, word, { hint = false, hidden = false, prompt, msg }) {
   const target = norm(word), disp = [...word.toUpperCase()].filter(c => norm(c).length);
   const st = $('stage');
@@ -1702,7 +1703,7 @@ $('clearPaper').onclick = () => { data.cahier = ''; save(); renderPaper(); };
 /* ===== 13. L’alphabet ===== */
 function gameIds() { return Object.keys(GAMES).filter(k => !GAMES[k].open); }
 const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-const azMax = L => [10, 16, 26][L - 1];
+const azMax = L => [10, 16, 26, 26, 26][L - 1];
 const ABC_MOTS = {
   A: ['ananas', '🍍'], B: ['ballon', '🎈'], C: ['canard', '🦆'], D: ['dauphin', '🐬'], E: ['éléphant', '🐘'], F: ['fraise', '🍓'],
   G: ['gâteau', '🎂'], H: ['hibou', '🦉'], I: ['île', '🏝️'], J: ['jupe', '👗'], K: ['koala', '🐨'], L: ['lapin', '🐰'],
@@ -1715,8 +1716,8 @@ function vAlphaTrou(L) {
   const seq = AZ.slice(start, start + 4), hole = 1 + rand(3), ans = seq[hole];
   numCells(seq.map((c, i) => i === hole ? '?' : c));
   setPrompt(say3('azT', ['Quelle lettre manque dans l’alphabet ?', 'Une lettre s’est cachée ! Laquelle ?']));
-  const others = sample(AZ.filter(x => !seq.includes(x)), L === 3 ? 3 : 2);
-  choices(shuffle([ans, ...others]).map(c => ({ html: c, cls: 'num', ok: c === ans, msg: `Bravo ! ${seq.join(', ')} !` })), L === 3);
+  const others = sample(AZ.filter(x => !seq.includes(x)), L >= 3 ? 3 : 2);
+  choices(shuffle([ans, ...others]).map(c => ({ html: c, cls: 'num', ok: c === ans, msg: `Bravo ! ${seq.join(', ')} !` })), L >= 3);
 }
 function vAlphaApres(L) {
   const avant = L > 1 && rand(2) === 1;
@@ -1724,22 +1725,22 @@ function vAlphaApres(L) {
   const l = AZ[i], ans = AZ[avant ? i - 1 : i + 1];
   numCells(avant ? ['?', l] : [l, '?']);
   setPrompt(avant ? `Quelle lettre vient juste avant ${l} ?` : `Quelle lettre vient juste après ${l} ?`);
-  const others = sample(AZ.filter(x => x !== ans && x !== l), L === 3 ? 3 : 2);
-  choices(shuffle([ans, ...others]).map(c => ({ html: c, cls: 'num', ok: c === ans, msg: avant ? `Bravo ! ${ans}, puis ${l} !` : `Bravo ! ${l}, puis ${ans} !` })), L === 3);
+  const others = sample(AZ.filter(x => x !== ans && x !== l), L >= 3 ? 3 : 2);
+  choices(shuffle([ans, ...others]).map(c => ({ html: c, cls: 'num', ok: c === ans, msg: avant ? `Bravo ! ${ans}, puis ${l} !` : `Bravo ! ${l}, puis ${ans} !` })), L >= 3);
 }
 function vAlphaEcoute(L) {
   const l = one('azE', AZ.slice(0, azMax(L)));
   const pool = L === 1 ? AZ.filter(x => x !== l) : [...(CONFUS[l] || []), ...AZ].filter(x => x !== l);
-  const others = [...new Set(L === 1 ? sample(pool, 2) : [...(CONFUS[l] || []), ...sample(pool, 3)])].filter(x => x !== l).slice(0, L === 3 ? 3 : 2);
+  const others = [...new Set(L === 1 ? sample(pool, 2) : [...(CONFUS[l] || []), ...sample(pool, 3)])].filter(x => x !== l).slice(0, L >= 3 ? 3 : 2);
   $('stage').innerHTML = '<div class="big1">👂</div>';
   $('prompt').textContent = 'Écoute bien et touche la lettre que tu entends.';
   say(`Touche la lettre ${l}.`);
-  choices(shuffle([l, ...others]).map(c => ({ html: c, cls: 'num', ok: c === l, msg: `Bravo ! C’était la lettre ${l}, ${l} comme ${ABC_MOTS[l][0]} !` })), L === 3);
+  choices(shuffle([l, ...others]).map(c => ({ html: c, cls: 'num', ok: c === l, msg: `Bravo ! C’était la lettre ${l}, ${l} comme ${ABC_MOTS[l][0]} !` })), L >= 3);
 }
 function vAlphaOrdre(L) {
-  const n = [4, 5, 6][L - 1];
+  const n = [4, 5, 6, 7, 8][L - 1];
   const start = one('azO' + L, Array.from({ length: azMax(L) - n + 1 }, (_, i) => i));
-  const seq = AZ.slice(start, start + n);
+  const seq = L >= 4 ? sample(AZ, n).sort() : AZ.slice(start, start + n);
   let next = 0;
   setPrompt('Touche les lettres dans l’ordre de l’alphabet !');
   shuffle(seq.map((c, i) => ({ c, i }))).forEach(it => {
@@ -1756,7 +1757,7 @@ function vAlphaOrdre(L) {
   });
 }
 function vVoyelles(L) {
-  const total = [6, 9, 12][L - 1], nv = 2 + rand(3);
+  const total = [6, 9, 12, 16, 20][L - 1], nv = 2 + rand(3);
   const V = ['A', 'E', 'I', 'O', 'U', 'Y'], C = AZ.filter(x => !V.includes(x));
   const items = shuffle([...Array.from({ length: nv }, () => pick(V)), ...Array.from({ length: total - nv }, () => pick(C))]);
   setPrompt(say3('voy', ['Les voyelles, ce sont A, E, I, O, U et Y. Touche toutes les voyelles !', 'Chasse aux voyelles ! A, E, I, O, U, Y. Touche-les toutes !']));
@@ -1782,8 +1783,9 @@ function openFrise() {
 $('abcSing').onclick = () => say(AZ.join(', ') + '. Bravo !', false);
 
 /* ===== 14. Sons et syllabes ===== */
-const CONS = [['m', 'l', 'r', 's', 'f'], ['m', 'l', 'r', 's', 'f', 'p', 't', 'n', 'v', 'ch'], ['m', 'l', 'r', 's', 'f', 'p', 't', 'n', 'v', 'ch', 'b']];
-const VOY = [['a', 'i', 'o'], ['a', 'i', 'o', 'u', 'é'], ['a', 'i', 'o', 'u', 'é', 'ou', 'on']];
+const CONS0 = [['m', 'l', 'r', 's', 'f'], ['m', 'l', 'r', 's', 'f', 'p', 't', 'n', 'v', 'ch'], ['m', 'l', 'r', 's', 'f', 'p', 't', 'n', 'v', 'ch', 'b']];
+const VOY0 = [['a', 'i', 'o'], ['a', 'i', 'o', 'u', 'é'], ['a', 'i', 'o', 'u', 'é', 'ou', 'on']];
+const CONS = [...CONS0, CONS0[2], CONS0[2]], VOY = [...VOY0, VOY0[2], VOY0[2]];
 const syllsOf = L => CONS[L - 1].flatMap(c => VOY[L - 1].map(v => c + v));
 function syllDistract(syl, L, k) {
   const [c, v] = splitSyl(syl), out = new Set();
@@ -1800,7 +1802,7 @@ function vSyllEcoute(L) {
   $('stage').innerHTML = '<div class="big1">👂</div>';
   $('prompt').textContent = 'Écoute bien et touche la syllabe que tu entends.';
   say(`Touche la syllabe… ${syl}.`);
-  choices(shuffle([syl, ...syllDistract(syl, L, L === 3 ? 3 : 2)]).map(s => ({ html: s, cls: 'num syl', ok: s === syl, msg: `Bravo ! C’était ${syl} !` })), L === 3);
+  choices(shuffle([syl, ...syllDistract(syl, L, L >= 3 ? 3 : 2)]).map(s => ({ html: s, cls: 'num syl', ok: s === syl, msg: `Bravo ! C’était ${syl} !` })), L >= 3);
 }
 function vSyllAssemble(L) {
   const syl = one('syA' + L, syllsOf(L)), [c, v] = splitSyl(syl);
@@ -1815,12 +1817,12 @@ const SYLL_IMG = [
   ['bé', 'bébé', '👶'], ['nu', 'nuage', '☁️'], ['ca', 'canard', '🦆'], ['sa', 'sapin', '🎄'], ['mou', 'mouton', '🐑'], ['bou', 'bougie', '🕯️'], ['pou', 'poule', '🐔']
 ];
 function vSyllLire(L) {
-  const pool = SYLL_IMG.filter(x => L === 3 || (x[0].length === 2 && (L === 2 || /[aio]$/.test(x[0]))));
+  const pool = SYLL_IMG.filter(x => L >= 3 || (x[0].length === 2 && (L === 2 || /[aio]$/.test(x[0]))));
   const t = one('syL' + L, pool);
-  const others = sample(SYLL_IMG.filter(x => x[0] !== t[0] && (L === 3 ? true : x[0][0] !== t[0][0])), L === 3 ? 3 : 2);
+  const others = sample(SYLL_IMG.filter(x => x[0] !== t[0] && (L >= 3 ? true : x[0][0] !== t[0][0])), L >= 3 ? 3 : 2);
   $('stage').innerHTML = `<div class="letter syl">${t[0]}</div>`;
   setPrompt(say3('syL', ['Lis cette syllabe, puis trouve l’image qui commence comme ça.', 'Essaie de lire ce son. Quelle image commence pareil ?']));
-  choices(shuffle([t, ...others]).map(x => ({ html: x[2], aria: x[1], ok: x === t, msg: `Oui ! ${t[0]}… ${t[1]} !` })), L === 3);
+  choices(shuffle([t, ...others]).map(x => ({ html: x[2], aria: x[1], ok: x === t, msg: `Oui ! ${t[0]}… ${t[1]} !` })), L >= 3);
 }
 const SON_GROUPES = {
   s: [['🐍', 'serpent'], ['☀️', 'soleil'], ['🎄', 'sapin'], ['🐭', 'souris']],
@@ -1834,10 +1836,10 @@ const SON_GROUPES = {
   t: [['🐢', 'tortue'], ['🐯', 'tigre'], ['🚂', 'train'], ['🍅', 'tomate']],
   b: [['🎈', 'ballon'], ['⛵', 'bateau'], ['🍌', 'banane'], ['👶', 'bébé']]
 };
-const sonKeys = L => Object.keys(SON_GROUPES).slice(0, [5, 8, 10][L - 1]);
+const sonKeys = L => Object.keys(SON_GROUPES).slice(0, [5, 8, 10, 10, 10][L - 1]);
 function vSonDebut(L) {
   const keys = sonKeys(L), k = one('sonD' + L, keys), [t, r] = sample(SON_GROUPES[k], 2);
-  const others = sample(keys.filter(x => x !== k), L === 3 ? 3 : 2).map(x => pick(SON_GROUPES[x]));
+  const others = sample(keys.filter(x => x !== k), L >= 3 ? 3 : 2).map(x => pick(SON_GROUPES[x]));
   const order = shuffle([r, ...others]);
   addCells([t[0]], 'big1');
   setPrompt(`${t[1]}. Quel mot commence par le même son que ${t[1]} ? Écoute bien. ${order.map(o => o[1]).join('. ')}.`);
@@ -1845,17 +1847,91 @@ function vSonDebut(L) {
 }
 function vSonLettre(L) {
   const keys = sonKeys(L), k = one('sonL' + L, keys), t = pick(SON_GROUPES[k]);
-  const others = sample(keys.filter(x => x !== k), L === 3 ? 3 : 2);
+  const others = sample(keys.filter(x => x !== k), L >= 3 ? 3 : 2);
   addCells([t[0]], 'big1');
   setPrompt(`${t[1]} ! Quelle lettre fait le premier son de ${t[1]} ?`);
-  choices(shuffle([k, ...others]).map(x => ({ html: x, cls: 'num syl', ok: x === k, msg: `Bravo ! ${t[1]} commence par le son de ${k === 'ch' ? 'c, h' : k} !` })), L === 3);
+  choices(shuffle([k, ...others]).map(x => ({ html: x, cls: 'num syl', ok: x === k, msg: `Bravo ! ${t[1]} commence par le son de ${k === 'ch' ? 'c, h' : k} !` })), L >= 3);
 }
-function roundPhonics(L) { runVariant('syllabes', [vSyllEcoute, vSonDebut, vSyllAssemble, vSyllLire, vSonLettre], L); }
+function roundPhonics(L) { runVariant('syllabes', [vSyllEcoute, vSonDebut, vSyllAssemble, vSyllLire, vSonLettre, vLireMot], L); }
 
 /* ===== Outils communs ===== */
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const estCe = (a, mot = 'Est-ce') => `${mot}… ` + a.slice(0, -1).map(x => cap(x) + ' ?').join(' ') + ` Ou ${a[a.length - 1]} ?`;
 const ouList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ou ' + a[a.length - 1];
+
+/* ===== Nouveaux exercices (tous niveaux, plus durs aux niveaux 4 et 5) ===== */
+function vSuiteNum(L) {
+  const step = [1, 2, 2, 3, 5][L - 1], down = L >= 4 && rand(2) === 1;
+  const start = down ? step * 4 + 1 + rand(10) : 1 + rand(6);
+  const seq = Array.from({ length: 4 }, (_, i) => start + (down ? -i : i) * step), ans = start + (down ? -4 : 4) * step;
+  numCells([...seq, '?']);
+  setPrompt(down ? 'Les nombres descendent ! Quel nombre vient ensuite ?' : say3('sNum', ['Quel nombre vient ensuite ?', 'Trouve la règle ! Quel nombre vient après ?']));
+  choices(near(ans, L >= 3 ? 4 : 3, 99).map(v => ({ html: String(v), cls: 'num', ok: v === ans, msg: `Bravo ! C’était ${ans} !` })), L >= 3);
+}
+const PROPS = {
+  vole: [['🐦', '🦋', '🐝', '🦅', '🦉', '🚁', '✈️', '🦇'], 'savent voler'], nage: [['🐟', '🐬', '🐳', '🦈', '🐙', '🐠'], 'vivent dans l’eau'],
+  roule: [['🚗', '🚲', '🛴', '🚌', '🚜', '🛹', '🚂'], 'ont des roues'], froid: [['❄️', '⛄', '🧊', '🧤', '🧣', '🎿'], 'vont avec le froid'],
+  chaud: [['☀️', '🔥', '🌶️', '☕', '🏖️'], 'vont avec la chaleur'], rond: [['⚽', '🍊', '🌕', '🍩', '🏀', '🍪'], 'sont ronds']
+};
+function vIntrusProp(L) {
+  const k1 = one('prop', Object.keys(PROPS)), group = sample(PROPS[k1][0], L >= 3 ? 4 : 3);
+  const odd = pick(Object.keys(PROPS).filter(k => k !== k1).flatMap(k => PROPS[k][0]).filter(e => !PROPS[k1][0].includes(e)));
+  setPrompt(say3('iProp', ['Trouve l’intrus ! Réfléchis bien à ce qu’ils ont en commun.', 'Attention, c’est difficile ! Lequel n’est pas comme les autres ?']));
+  choices(emo(shuffle([...group, odd]), odd, `Bravo ! Les autres ${PROPS[k1][1]} !`), true);
+}
+function vFlash(L) {
+  const lo = [1, 2, 3, 4, 5][L - 1], hi = [4, 6, 8, 9, 10][L - 1], n = lo + rand(hi - lo + 1), e = one('flashE', MEMO_POOL), tk = state.token;
+  addCells(Array(n).fill(e), 'count');
+  setPrompt('Regarde vite ! Tu as peu de temps pour compter.');
+  setTimeout(() => {
+    if (tk !== state.token) return;
+    $('stage').innerHTML = '<div class="big1">🙈</div>';
+    setPrompt('Combien y en avait-il ?');
+    choices(near(n, 3, 12).map(v => ({ html: String(v), cls: 'num', ok: v === n, msg: `Bravo ! Il y en avait ${n} !` })));
+  }, [3500, 3000, 2500, 1800, 1300][L - 1]);
+}
+function vOrdreNombres(L) {
+  const n = [3, 4, 5, 5, 6][L - 1], max = [10, 10, 20, 50, 100][L - 1], desc = L >= 4 && rand(2) === 1;
+  const nums = sample(Array.from({ length: max }, (_, i) => i + 1), n), sorted = nums.slice().sort((a, b) => desc ? b - a : a - b);
+  let next = 0;
+  setPrompt(desc ? 'Range les nombres du plus grand au plus petit !' : 'Range les nombres du plus petit au plus grand !');
+  shuffle(nums).forEach(v => {
+    const b = document.createElement('button'); b.className = 'opt num'; b.textContent = v; b.setAttribute('aria-label', String(v));
+    b.onclick = () => {
+      if (state.busy || b.classList.contains('oui')) return;
+      if (v === sorted[next]) {
+        next++; b.classList.add('oui'); sTap();
+        const bd = document.createElement('span'); bd.className = 'badge'; bd.textContent = next; b.appendChild(bd);
+        if (next === n) win('Bravo, les nombres sont bien rangés !');
+      } else { shake(b); lose(String(sorted[next]), String(v)); }
+    };
+    $('opts').appendChild(b);
+  });
+}
+function vComplement(L) {
+  const tot = [5, 10, 10, 10, 20][L - 1], a = 1 + rand(tot - 1), b = tot - a, e = one('addE', ADD_POOL)[0];
+  $('stage').innerHTML = L < 3 ? eqHtml([pic(e, a), op('+'), qm, op('='), numb(tot)]) : eqHtml([numb(a), op('+'), qm, op('='), numb(tot)]);
+  setPrompt(`J’en ai ${a}. Combien en faut-il encore pour en avoir ${tot} ?`);
+  choices(near(b, 3, 20).map(v => ({ html: String(v), cls: 'num', ok: v === b, msg: `Bravo ! ${a} et ${b}, ça fait ${tot} !` })));
+}
+function vMotTrou(L) {
+  const pool = MOTS_ECRIRE.filter(m => norm(m[1]).length === [...m[1]].length && m[1].length <= [4, 5, 6, 7, 7][L - 1] && m[1].length >= 3);
+  const m = one('motTrou' + L, pool), up = m[1].toUpperCase(), i = rand(up.length), ans = up[i];
+  const others = sample(ALPHA.filter(x => x !== ans), L >= 3 ? 3 : 2);
+  const st = $('stage'); st.innerHTML = `<div class="big1">${m[0]}</div>`;
+  const row = document.createElement('div'); row.className = 'wordbox';
+  [...up].forEach((c, k) => { const d = document.createElement('div'); d.className = 'lbox' + (k === i ? ' cur' : ''); d.textContent = k === i ? '' : c; row.appendChild(d); });
+  st.appendChild(row);
+  setPrompt(`Il manque une lettre dans le mot ${m[1]}. Laquelle ?`);
+  choices(shuffle([ans, ...others]).map(l => ({ html: l, cls: 'num', ok: l === ans, msg: `Bravo ! ${m[1]}, c’est parfait !` })), L >= 3);
+}
+function vLireMot(L) {
+  const pool = MOTS_ECRIRE.filter(m => norm(m[1]).length <= [4, 5, 6, 7, 7][L - 1]);
+  const t = one('lireMot' + L, pool), others = sample(MOTS_ECRIRE.filter(x => x !== t), L >= 3 ? 3 : 2);
+  $('stage').innerHTML = `<div class="letter syl">${t[1]}</div>`;
+  setPrompt(say3('lireMot', ['Lis ce mot tout seul, puis touche la bonne image.', 'Essaie de lire ce mot. Quelle image va avec ?']));
+  choices(shuffle([t, ...others]).map(x => ({ html: x[0], aria: 'image', ok: x === t, msg: `Bravo ! Tu as lu ${t[1]} !` })), L >= 3);
+}
 
 /* ===== 15. L’heure et les jours ===== */
 function clockSvg(h, m) {
@@ -1864,8 +1940,8 @@ function clockSvg(h, m) {
   for (let i = 1; i <= 12; i++) { const a = (i * 30 - 90) * Math.PI / 180; nums += `<text x="${(50 + 36 * Math.cos(a)).toFixed(1)}" y="${(50 + 36 * Math.sin(a) + 4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#5B4A6B">${i}</text>`; }
   return `<svg viewBox="0 0 100 100" class="clock" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#fff" stroke="#CDBDF2" stroke-width="5"/>${nums}<line x1="50" y1="50" x2="50" y2="28" stroke="#D9709A" stroke-width="5.5" stroke-linecap="round" transform="rotate(${ha} 50 50)"/><line x1="50" y1="50" x2="50" y2="15" stroke="#8C74CF" stroke-width="3" stroke-linecap="round" transform="rotate(${ma} 50 50)"/><circle cx="50" cy="50" r="3.5" fill="#5B4A6B"/></svg>`;
 }
-const hourLabel = (h, m) => `${h} heure${h > 1 ? 's' : ''}${m === 30 ? ' et demie' : m === 15 ? ' et quart' : ''}`;
-function timesOf(L) { const ms = [[0], [0, 30], [0, 15, 30]][L - 1], all = []; for (let h = 1; h <= 11; h++) ms.forEach(m => all.push([h, m])); return all; }
+const hourLabel = (h, m) => m === 45 ? `${h + 1} heure${h + 1 > 1 ? 's' : ''} moins le quart` : `${h} heure${h > 1 ? 's' : ''}${m === 30 ? ' et demie' : m === 15 ? ' et quart' : ''}`;
+function timesOf(L) { const ms = [[0], [0, 30], [0, 15, 30], [0, 15, 30, 45], [15, 30, 45]][L - 1], all = []; for (let h = 1; h <= 11; h++) ms.forEach(m => all.push([h, m])); return all; }
 function vHeureLire(L) {
   const all = timesOf(L), t = one('hL' + L, all);
   const others = sample(all.filter(x => x !== t && (L === 1 || Math.abs(x[0] - t[0]) <= 2)), 2), order = shuffle([t, ...others]);
@@ -1949,36 +2025,36 @@ const SITUATIONS = [
   ['Il y a un gros orage pendant la nuit.', 4], ['Tu entends un bruit bizarre dans le noir.', 4], ['Tu as joué toute la journée, c’est l’heure de dormir.', 5]
 ];
 function vEmoNom(L) {
-  const t = one('emo', EMOS), list = [t, ...sample(EMOS.filter(x => x !== t), [2, 3, 5][L - 1])];
+  const t = one('emo', EMOS), list = [t, ...sample(EMOS.filter(x => x !== t), [2, 3, 5, 5, 5][L - 1])];
   setPrompt(`Touche le visage ${t.q}.`);
   choices(shuffle(list).map(x => ({ html: x.e, aria: x.q, ok: x === t, msg: `Bravo ! Ce visage ${t.q.replace('qui ', '')} !` })), list.length === 4);
 }
 function vEmoSit(L) {
-  const s = one('sit', SITUATIONS), t = EMOS[s[1]], list = [t, ...sample(EMOS.filter(x => x !== t), [2, 3, 5][L - 1])];
+  const s = one('sit', SITUATIONS), t = EMOS[s[1]], list = [t, ...sample(EMOS.filter(x => x !== t), [2, 3, 5, 5, 5][L - 1])];
   setPrompt(`${s[0]} Comment tu te sens ?`);
   choices(shuffle(list).map(x => ({ html: x.e, aria: x.q, ok: x === t, msg: `Oui, on peut ${t.f}. C’est normal !` })), list.length === 4);
 }
 function roundEmotions(L) { runVariant('emotions', [vEmoSit, vEmoNom], L); }
 
 /* ===== 18. La boutique (nombres jusqu’à 20 et monnaie) ===== */
-const coinSvg = v => `<svg viewBox="0 0 60 60" class="coin" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="${v === 2 ? '#ECEBF2' : '#F7DE97'}" stroke="${v === 2 ? '#F2D27E' : '#DDBE68'}" stroke-width="6"/><text x="30" y="37" text-anchor="middle" font-size="19" font-weight="700" fill="#5B4A6B">${v}€</text></svg>`;
+const coinSvg = v => `<svg viewBox="0 0 60 60" class="coin" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="${v === 2 ? '#ECEBF2' : v === 5 ? '#CDE8D6' : '#F7DE97'}" stroke="${v === 2 ? '#F2D27E' : '#DDBE68'}" stroke-width="6"/><text x="30" y="37" text-anchor="middle" font-size="19" font-weight="700" fill="#5B4A6B">${v}€</text></svg>`;
 function vCompte20(L) {
-  const lo = [8, 10, 12][L - 1], hi = [12, 16, 20][L - 1], n = one('c20' + L, Array.from({ length: hi - lo + 1 }, (_, i) => i + lo), 4);
+  const lo = [8, 10, 12, 15, 20][L - 1], hi = [12, 16, 20, 30, 40][L - 1], n = one('c20' + L, Array.from({ length: hi - lo + 1 }, (_, i) => i + lo), 4);
   const e = one('compteE', COMPTE_POOL)[0], st = $('stage');
   for (let i = 0; i < n; i += 5) { const d = document.createElement('div'); d.className = 'tens'; d.textContent = e.repeat(Math.min(5, n - i)); st.appendChild(d); }
   setPrompt('Compte bien, ils sont rangés par groupes de 5. Combien y en a-t-il ?');
-  choices(near(n, 3, 20).map(v => ({ html: String(v), cls: 'num', ok: v === n, msg: `Bravo ! Il y en a ${n} !` })));
+  choices(near(n, 3, 50).map(v => ({ html: String(v), cls: 'num', ok: v === n, msg: `Bravo ! Il y en a ${n} !` })));
 }
-function coinsFor(total, L) { const c = []; let t = total; while (t > 0) { const v = L > 1 && t >= 2 && rand(2) ? 2 : 1; c.push(v); t -= v; } return shuffle(c); }
+function coinsFor(total, L) { const c = []; let t = total; while (t > 0) { const v = L >= 4 && t >= 5 && rand(3) === 0 ? 5 : L > 1 && t >= 2 && rand(2) ? 2 : 1; c.push(v); t -= v; } return shuffle(c); }
 function vPieces(L) {
-  const total = 2 + rand([4, 8, 13][L - 1]), st = $('stage');
+  const total = 2 + rand([4, 8, 13, 18, 25][L - 1]), st = $('stage');
   coinsFor(total, L).forEach(v => st.insertAdjacentHTML('beforeend', coinSvg(v)));
   setPrompt(L === 1 ? 'Combien d’euros y a-t-il ?' : 'Attention, une pièce de 2 euros compte pour 2 ! Combien d’euros en tout ?');
-  choices(near(total, 3, 20).map(v => ({ html: v + ' €', cls: 'num', ok: v === total, msg: `Bravo ! Ça fait ${total} euros !` })));
+  choices(near(total, 3, 40).map(v => ({ html: v + ' €', cls: 'num', ok: v === total, msg: `Bravo ! Ça fait ${total} euros !` })));
 }
 const ARTICLES = [['🧸', 'l’ours en peluche'], ['🍭', 'la sucette'], ['🎈', 'le ballon'], ['📕', 'le livre'], ['🍦', 'la glace'], ['🧃', 'le jus de fruits'], ['🪀', 'le yoyo'], ['🖍️', 'les crayons']];
 function vPayer(L) {
-  const art = one('art', ARTICLES), price = [2, 3, 5][L - 1] + rand([4, 6, 8][L - 1]);
+  const art = one('art', ARTICLES), price = [2, 3, 5, 8, 10][L - 1] + rand([4, 6, 8, 10, 12][L - 1]);
   $('stage').innerHTML = `<div class="big1">${art[0]}</div><span class="price">${price} €</span>`;
   setPrompt(`${cap(art[1])} coûte ${price} euros. Touche les pièces pour payer, puis appuie sur Payer.`);
   const box = $('opts'); box.classList.add('find');
@@ -2001,9 +2077,9 @@ function vPayer(L) {
   box.appendChild(ok);
 }
 function vNombre20(L) {
-  const lo = [1, 1, 10][L - 1], hi = [10, 15, 20][L - 1], n = one('n20' + L, Array.from({ length: hi - lo + 1 }, (_, i) => i + lo), 5);
+  const lo = [1, 1, 10, 10, 20][L - 1], hi = [10, 15, 20, 50, 100][L - 1], n = one('n20' + L, Array.from({ length: hi - lo + 1 }, (_, i) => i + lo), 5);
   const set = new Set([n]); if (n > 10 && n % 11) set.add(+String(n).split('').reverse().join(''));
-  while (set.size < 3) { const d = n + rand(5) - 2; if (d >= 1 && d <= 20) set.add(d); }
+  while (set.size < 3) { const d = n + rand(5) - 2; if (d >= 1 && d <= hi) set.add(d); }
   $('stage').innerHTML = '<div class="big1">👂</div>';
   $('prompt').textContent = 'Écoute bien et touche le bon nombre.';
   say(`Touche le nombre ${n}.`);
@@ -2028,7 +2104,7 @@ function makeMaze(n) {
   return W;
 }
 function vMaze(L) {
-  const n = [4, 5, 6][L - 1], W = makeMaze(n), P = one('maze', MAZE_PAIRS), goal = n * n - 1;
+  const n = [4, 5, 6, 7, 8][L - 1], W = makeMaze(n), P = one('maze', MAZE_PAIRS), goal = n * n - 1;
   let pos = 0;
   const g = document.createElement('div'); g.className = 'maze'; g.style.gridTemplateColumns = `repeat(${n},1fr)`;
   W.forEach(w => { const c = document.createElement('div'); c.className = 'mc'; c.style.borderWidth = `${w.t ? 2 : 0}px ${w.r ? 2 : 0}px ${w.b ? 2 : 0}px ${w.l ? 2 : 0}px`; g.appendChild(c); });
@@ -2084,19 +2160,19 @@ const EN_COL = [['red', 'le rouge', '#F2545B'], ['blue', 'le bleu', '#3D8BFD'], 
 const EN_ANI = [['cat', 'le chat', '🐱'], ['dog', 'le chien', '🐶'], ['bird', 'l’oiseau', '🐦'], ['fish', 'le poisson', '🐟'], ['horse', 'le cheval', '🐴'], ['cow', 'la vache', '🐮'], ['pig', 'le cochon', '🐷'], ['duck', 'le canard', '🦆'], ['rabbit', 'le lapin', '🐰'], ['lion', 'le lion', '🦁']];
 const EN_NUM = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 function vEnCouleur(L) {
-  const t = one('enC', EN_COL), list = [t, ...sample(EN_COL.filter(x => x !== t), [2, 3, 4][L - 1])];
+  const t = one('enC', EN_COL), list = [t, ...sample(EN_COL.filter(x => x !== t), [2, 3, 4][Math.min(L, 3) - 1])];
   askEn('Écoute le mot en anglais, puis touche la bonne couleur.', t[0]);
   choices(shuffle(list).map(x => ({ html: `<span class="blob" style="background:${x[2]}"></span>`, aria: x[0], ok: x === t, msg: `Bravo ! Ça veut dire ${t[1]} !` })), list.length === 4);
 }
 function vEnAnimal(L) {
-  const t = one('enA', EN_ANI), list = [t, ...sample(EN_ANI.filter(x => x !== t), [2, 3, 3][L - 1])];
+  const t = one('enA', EN_ANI), list = [t, ...sample(EN_ANI.filter(x => x !== t), [2, 3, 3][Math.min(L, 3) - 1])];
   askEn('Écoute le nom de l’animal en anglais, puis touche-le.', t[0]);
   choices(shuffle(list).map(x => ({ html: x[2], aria: x[0], ok: x === t, msg: `Bravo ! Ça veut dire ${t[1]} !` })), list.length === 4);
 }
 function vEnNombre(L) {
-  const max = [5, 10, 10][L - 1], n = one('enN' + L, Array.from({ length: max }, (_, i) => i + 1));
+  const max = [5, 10, 10][Math.min(L, 3) - 1], n = one('enN' + L, Array.from({ length: max }, (_, i) => i + 1));
   askEn('Écoute le nombre en anglais, puis touche-le.', EN_NUM[n - 1]);
-  choices(near(n, L === 3 ? 4 : 3, 10).map(v => ({ html: String(v), cls: 'num', ok: v === n, msg: `Bravo ! Ça veut dire ${n} !` })), L === 3);
+  choices(near(n, L >= 3 ? 4 : 3, 10).map(v => ({ html: String(v), cls: 'num', ok: v === n, msg: `Bravo ! Ça veut dire ${n} !` })), L >= 3);
 }
 function roundAnglais(L) { runVariant('anglais', [vEnAnimal, vEnCouleur, vEnNombre], L); }
 
@@ -2108,8 +2184,10 @@ const TROPHIES = [
   ['s150', '🌟', '150 étoiles', d => d.stars >= 150], ['s400', '💫', '400 étoiles', d => d.stars >= 400],
   ['d3', '🔥', '3 jours de défi', d => (d.daily.streak || 0) >= 3], ['d7', '🏆', '7 jours de défi', d => (d.daily.streak || 0) >= 7],
   ['a15', '📒', '15 autocollants', d => d.stickers.length >= 15], ['a30', '👑', 'Album complet', d => d.stickers.length >= 30],
-  ['l3', '🚀', 'Niveau 3 dans un jeu', d => Object.values(d.stats).some(s => s.level === 3)],
-  ['l10', '🧠', 'Niveau 3 dans 10 jeux', d => Object.values(d.stats).filter(s => s.level === 3).length >= 10],
+  ['l3', '🚀', 'Niveau 3 dans un jeu', d => Object.values(d.stats).some(s => s.level >= 3)],
+  ['l10', '🧠', 'Niveau 3 dans 10 jeux', d => Object.values(d.stats).filter(s => s.level >= 3).length >= 10],
+  ['l5', '🦸', 'Niveau 5 dans un jeu', d => Object.values(d.stats).some(s => s.level >= 5)],
+  ['l5x5', '💎', 'Niveau 5 dans 5 jeux', d => Object.values(d.stats).filter(s => s.level >= 5).length >= 5],
   ['art', '🎨', '3 coloriages finis', d => Object.keys(d.colorDone || {}).length >= 3],
   ['ecr', '✏️', 'Petite écrivaine', d => (d.cahier || '').replace(/\s/g, '').length >= 20],
   ['jar', '🌻', '5 fleurs au jardin', d => Math.floor((d.growth || 0) / 3) >= 5]
@@ -2164,7 +2242,7 @@ function adaptAfterWin() {
   const today = dayStr(); data.days[today] = (data.days[today] || 0) + 1;
   s.fails = 0;
   if (!state.roundErr) s.streak = (s.streak || 0) + 1; else s.streak = 0;
-  const need = [3, 4, 0][s.level - 1];
+  const need = [3, 4, 4, 5, 0][s.level - 1];
   if (need && s.streak >= need) { s.level++; s.streak = 0; toast(`⬆️ Niveau ${s.level} ! Ça devient plus difficile.`); confetti(18); tone([660, 880, 1175, 1568], 0.1); }
 }
 function adaptAfterLose(okLabel, gotLabel) {
@@ -2222,7 +2300,7 @@ function renderBilan() {
   $('bForts').innerHTML = fort.length ? fort.map(x => `<li>${vName(x[0])} <span>${Math.round(x[2] * 100)} %</span></li>`).join('') : '<li class="note">Pas encore assez de parties.</li>';
   $('bFaibles').innerHTML = faible.length ? faible.map(k => { const v = data.vstats[k]; return `<li>${vName(k)} <span>${Math.round(v.ok / (v.ok + v.ko) * 100)} %</span></li>`; }).join('') : '<li class="note">Rien de particulier pour l’instant 👍</li>';
   const pairs = {};
-  data.mistakes.filter(m => m.ok.length <= 4 && m.got.length <= 4 && m.ok !== '?' && m.got !== '?').forEach(m => { const k = [m.ok.toLowerCase(), m.got.toLowerCase()].sort().join(' ↔ '); pairs[k] = (pairs[k] || 0) + 1; });
+  data.mistakes.filter(m => /^v(ImageLettre|LettreImage|TrouveLettres|MajMin|Alpha|Voyelles|Syll|SonLettre|Premiere|MotTrou)/.test(m.v || '') && /^[a-zàâéèêëîïôûüç]{1,3}$/i.test(m.ok) && /^[a-zàâéèêëîïôûüç]{1,3}$/i.test(m.got) && m.ok !== m.got).forEach(m => { const k = [m.ok.toLowerCase(), m.got.toLowerCase()].sort().join(' ↔ '); pairs[k] = (pairs[k] || 0) + 1; });
   const top = Object.entries(pairs).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 5);
   $('bConf').innerHTML = top.length ? top.map(([k, n]) => `<li>${k} <span>${n} fois</span></li>`).join('') : '<li class="note">Aucune confusion répétée.</li>';
 }
@@ -2370,7 +2448,7 @@ const DIPLOMAS = [
   ['s500', 'Diplôme des 500 étoiles', '🌟', d => d.stars >= 500], ['g30', 'Diplôme des 30 parties', '🏅', d => (d.growth || 0) >= 30]
 ];
 const DIPLO_HOW = { cReflechir: 'Niveau 3 dans tous les jeux « Réfléchir »', cObserver: 'Niveau 3 dans tous les jeux « Observer »', cCompter: 'Niveau 3 dans tous les jeux « Compter »', cLire: 'Niveau 3 dans tous les jeux « Lire et écrire »', cDecouvrir: 'Niveau 3 dans tous les jeux « Découvrir »', s100: 'Gagner 100 étoiles', s500: 'Gagner 500 étoiles', g30: 'Terminer 30 parties' };
-function catDone(c) { const ids = gameIds().filter(k => GAMES[k].cat === c); return ids.length > 0 && ids.every(k => (data.stats[k] || {}).level === 3); }
+function catDone(c) { const ids = gameIds().filter(k => GAMES[k].cat === c); return ids.length > 0 && ids.every(k => (data.stats[k] || {}).level >= 3); }
 function checkDiplomas() {
   data.diplomas = data.diplomas || [];
   const nw = DIPLOMAS.filter(x => !data.diplomas.some(y => y.id === x[0]) && x[3](data));
@@ -2805,9 +2883,9 @@ function openParent() {
   Object.entries(GAMES).filter(([, g]) => !g.open).forEach(([id, g]) => {
     const s = stat(id); const tot = s.ok + s.ko;
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${g.icon} ${g.name}</td><td>${s.played}</td><td>${tot ? Math.round(s.ok / tot * 100) + ' %' : '–'}</td>
+    tr.innerHTML = `<td>${g.icon} ${g.name}</td><td>${tot}</td><td>${tot ? Math.round(s.ok / tot * 100) + ' %' : '–'}</td>
       <td style="white-space:nowrap"><button class="lvb" data-d="-1">−</button> ${s.level} <button class="lvb" data-d="1">+</button></td>`;
-    tr.querySelectorAll('.lvb').forEach(b => b.onclick = () => { s.level = Math.min(3, Math.max(1, s.level + +b.dataset.d)); save(); openParent(); });
+    tr.querySelectorAll('.lvb').forEach(b => b.onclick = () => { s.level = Math.min(5, Math.max(1, s.level + +b.dataset.d)); save(); openParent(); });
     tb.appendChild(tr);
   });
   show('parent');
